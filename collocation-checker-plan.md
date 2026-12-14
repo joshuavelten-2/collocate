@@ -141,8 +141,7 @@ CREATE UNIQUE INDEX pair_npv ON pair(noun_id, particle, verb_id);
 `end` is a reserved word in Postgres, hence `start_offset`/`end_offset`. The pipeline loads
 a new build with `COPY` into `*_next` tables, then renames them over the live ones in the
 same transaction; `corpus_build` records which build is live. The collocation service
-applies the migrations at startup; `make migrate` applies them without it (to run the
-pipeline before the service is in docker-compose, milestone 4).
+applies the migrations at startup.
 
 ### Scoring
 - **logDice** (also used by Sketch Engine). It's stable across corpus sizes and doesn't
