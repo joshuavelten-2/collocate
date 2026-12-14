@@ -53,3 +53,22 @@ jobs:
           cache: maven
           cache-dependency-path: collocation/pom.xml
       - run: ./mvnw -B verify
+
+  # Milestone 4: builds every image, starts the whole stack, and checks a sentence through
+  # it: collocation service → parser service → Postgres.
+  end-to-end:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --wait --build
+      - name: Load the test corpus
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U collocate -d collocate < collocation/src/test/resources/fixture-corpus.sql
+      - name: Check a sentence
+        run: |
+          response=$(curl -fsS http://localhost:8080/v1/check -H 'Content-Type: application/json' \
+            -d '{"text":"泳ぎを学ぶのは難しい"}')
+          echo "$response"
+          echo "$response" | jq -e '.pairs[0] | .noun == "泳ぎ" and .verb == "学ぶ" and .flagged
+            and ([.suggestions[].verb] == ["覚える", "教える"])'
+      - if: failure()
+        run: docker compose logs
