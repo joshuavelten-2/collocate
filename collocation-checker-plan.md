@@ -152,6 +152,19 @@ service runs Flyway itself (milestone 3), `make migrate` applies the migrations.
 - **Flag** a pair if it isn't in the corpus (or below a minimum frequency), or if its
   logDice is well below the best candidate. Tune the threshold on the test set in §7.
   The best candidates become its suggestions.
+- **Register is for scoring, not a label.** `freq_written`/`freq_conv` record which
+  corpus a pair was counted in, not whether the pair itself is written or spoken
+  Japanese. Wikipedia will outnumber Tatoeba about 20:1, so scoring on the merged count
+  would let it decide almost everything. Score each register against its own corpus size
+  instead:
+  - Don't flag a pair that is common in *either* register, so everyday pairs that
+    encyclopedias rarely use aren't flagged.
+  - Don't rank a stiff, written-only suggestion above a natural one that is common in
+    conversation (泳ぎを学ぶ → 覚える／習う, not 習得する).
+
+  The user sees a flag and ranked suggestions; register stays internal (at most a
+  "seen in Wikipedia / everyday sentences" note on examples). A casual/formal toggle can
+  come later if users ask for it.
 
 ## 5. API
 
