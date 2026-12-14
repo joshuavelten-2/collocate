@@ -1,0 +1,10 @@
+[project]
+name = "extraction"
+version = "0.1.0"
+description = "Shared rules that turn Japanese text into noun + particle + verb pairs."
+requires-python = ">=3.12"
+dependencies = ["ginza>=5.2", "ja-ginza>=5.2"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,13 @@
+[project]
+name = "parser"
+version = "0.1.0"
+description = "HTTP service that parses input text into pairs."
+requires-python = ">=3.12"
+dependencies = ["extraction"]
+
+[tool.uv.sources]
+extraction = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
