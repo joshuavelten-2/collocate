@@ -19,7 +19,7 @@ select = ["E", "F", "I", "UP", "B"]
 known-first-party = ["extraction", "parser", "pipeline"]
 
 [tool.pytest.ini_options]
-testpaths = ["extraction/tests"]
+testpaths = ["extraction/tests", "pipeline/tests"]
 addopts = "--cov --cov-report=term-missing"
 
 [tool.coverage.run]

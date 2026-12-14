@@ -4,9 +4,11 @@ The corpus pipeline and the parser service both use this class, so corpus and in
 are paired identically (ADR-0005).
 """
 
+from collections.abc import Iterable, Iterator
+
 import spacy
 from spacy.language import Language
-from spacy.tokens import Token
+from spacy.tokens import Doc, Token
 
 from extraction.schemas import Pair
 from extraction.utf16_offsets import Utf16Offsets
@@ -45,9 +47,33 @@ class PairExtractor:
         :return: The pairs, in order of their nouns, with offsets into ``text`` in
             UTF-16 code units.
         """
-        offsets = Utf16Offsets(text)
+        return self._pairs_in(self._nlp(text))
+
+    def extract_many(
+        self, texts: Iterable[str], n_process: int = 1, batch_size: int = 256
+    ) -> Iterator[list[Pair]]:
+        """Find the pairs in many texts, parsing them in batches.
+
+        Much faster than calling :meth:`extract` per text; the corpus pipeline uses it.
+
+        :param texts: Japanese texts, each of one or more sentences.
+        :param n_process: Number of worker processes to parse with.
+        :param batch_size: Number of texts sent to GiNZA at a time.
+        :return: One list of pairs per text, in the order of ``texts``, each as
+            :meth:`extract` would return it.
+        """
+        for doc in self._nlp.pipe(texts, n_process=n_process, batch_size=batch_size):
+            yield self._pairs_in(doc)
+
+    def _pairs_in(self, doc: Doc) -> list[Pair]:
+        """Find every pair in a parsed text.
+
+        :param doc: The parsed text.
+        :return: The pairs, in order of their nouns, with offsets in UTF-16 code units.
+        """
+        offsets = Utf16Offsets(doc.text)
         pairs = []
-        for token in self._nlp(text):
+        for token in doc:
             particle = self._case_particle(token)
             if particle is None:
                 continue

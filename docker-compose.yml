@@ -17,5 +17,22 @@ services:
       timeout: 3s
       retries: 10
 
+  # Applies the collocation service's Flyway migrations, then exits. Run it with
+  # `make migrate`. It is in a profile so that `docker compose up --wait` skips it.
+  migrate:
+    image: flyway/flyway:11-alpine
+    profiles: [tools]
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-collocate}
+      FLYWAY_USER: ${POSTGRES_USER:-collocate}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:-collocate}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+    volumes:
+      - ./collocation/src/main/resources/db/migration:/flyway/sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:

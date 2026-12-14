@@ -124,20 +124,24 @@ Example sentences shown in the UI need attribution per their license.
 - Store dictionary forms so conjugations match (覚えた → 覚える).
 - Parsing is slow. Parallelize with `nlp.pipe(n_process=…)` and run overnight.
 
-### Schema (Postgres, sketch; migrations owned by the collocation service via Flyway)
+### Schema (Postgres; migrations owned by the collocation service via Flyway)
+The live schema is `collocation/src/main/resources/db/migration/`; in short:
 ```sql
 corpus_build (id BIGINT PK, built_at TIMESTAMPTZ, sources TEXT, is_live BOOLEAN)
-lemma   (id BIGINT PK, text TEXT, pos TEXT, freq INTEGER)
+lemma   (id BIGINT PK, text TEXT, role TEXT,  -- 'noun' or 'verb' (verb or adjective)
+         freq INTEGER)                        -- pairs the lemma is in, in that role
 pair    (id BIGINT PK, noun_id BIGINT, particle TEXT, verb_id BIGINT,
          freq INTEGER, freq_written INTEGER, freq_conv INTEGER, logdice DOUBLE PRECISION)
-example (id BIGINT PK, pair_id BIGINT, sentence TEXT, source TEXT,
+example (id BIGINT PK, pair_id BIGINT, sentence TEXT, source TEXT, register TEXT,
          start_offset INT, end_offset INT)   -- UTF-16 positions of the pair, for highlighting
+CREATE UNIQUE INDEX lemma_text_role ON lemma(text, role);
 CREATE INDEX pair_np  ON pair(noun_id, particle);
 CREATE UNIQUE INDEX pair_npv ON pair(noun_id, particle, verb_id);
 ```
 `end` is a reserved word in Postgres, hence `start_offset`/`end_offset`. The pipeline loads
-a new build with `COPY` into staging tables, then swaps; `corpus_build` records which build
-is live.
+a new build with `COPY` into `*_next` tables, then renames them over the live ones in the
+same transaction; `corpus_build` records which build is live. Until the collocation
+service runs Flyway itself (milestone 3), `make migrate` applies the migrations.
 
 ### Scoring
 - **logDice** (also used by Sketch Engine). It's stable across corpus sizes and doesn't

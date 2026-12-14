@@ -8,6 +8,23 @@ on:
 jobs:
   nlp:
     runs-on: ubuntu-latest
+    services:
+      # For the pipeline's loader tests; each builds its own schema from the migrations.
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_DB: collocate
+          POSTGRES_USER: collocate
+          POSTGRES_PASSWORD: collocate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U collocate -d collocate"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://collocate:collocate@localhost:5432/collocate
     defaults:
       run:
         working-directory: nlp
