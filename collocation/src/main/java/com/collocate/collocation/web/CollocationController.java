@@ -3,6 +3,7 @@ package com.collocate.collocation.web;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -10,6 +11,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 import com.collocate.collocation.check.CheckedPair;
 import com.collocate.collocation.check.CollocationService;
@@ -46,6 +53,15 @@ public class CollocationController {
 	 * @return Every pair in the text, flagged or not.
 	 * @throws ResponseStatusException 400 if the text is missing or too long.
 	 */
+	@Operation(summary = "Check every pair in a text",
+			description = "Flags pairs that are rare or unseen in the corpus when it has better collocations "
+					+ "for the noun. Pairs whose noun the corpus barely knows have enoughData: false and are "
+					+ "never flagged.")
+	@ApiResponse(responseCode = "200", description = "Every pair in the text, flagged or not")
+	@ApiResponse(responseCode = "400", description = "Text missing or longer than 5,000 UTF-16 units",
+			content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "503", description = "The parser service is unavailable",
+			content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
 	@PostMapping("/check")
 	public CheckResponse check(@RequestBody CheckRequest request) {
 		if (request.text() == null) {
@@ -67,9 +83,15 @@ public class CollocationController {
 	 * @return The suggestions, strongest first.
 	 * @throws ResponseStatusException 400 if the limit is out of range.
 	 */
+	@Operation(summary = "Suggest collocations for a pair",
+			description = "Collocations with the same noun that share the particle or the verb, strongest "
+					+ "(logDice) first, whether or not the pair itself would be flagged.")
 	@GetMapping("/suggest")
-	public SuggestResponse suggest(@RequestParam String noun, @RequestParam String particle, @RequestParam String verb,
-			@RequestParam(defaultValue = "10") int limit) {
+	public SuggestResponse suggest(
+			@Parameter(description = "Dictionary form of the noun", example = "泳ぎ") @RequestParam String noun,
+			@Parameter(description = "Case particle", example = "を") @RequestParam String particle,
+			@Parameter(description = "Dictionary form of the verb or adjective", example = "学ぶ") @RequestParam String verb,
+			@Parameter(description = "Most suggestions to return, 1 to 50") @RequestParam(defaultValue = "10") int limit) {
 		checkLimit(limit, MAX_SUGGEST_LIMIT);
 		return new SuggestResponse(service.suggest(new PairKey(noun, particle, verb), limit));
 	}
@@ -85,10 +107,17 @@ public class CollocationController {
 	 * @return The examples.
 	 * @throws ResponseStatusException 400 if the limit is out of range.
 	 */
+	@Operation(summary = "Find example sentences of a pair",
+			description = "Real corpus sentences, with the pair's position (UTF-16 units) and the source to "
+					+ "attribute.")
 	@GetMapping("/examples")
-	public ExamplesResponse examples(@RequestParam String noun, @RequestParam String particle,
-			@RequestParam String verb, @RequestParam(required = false) Register register,
-			@RequestParam(defaultValue = "5") int limit) {
+	public ExamplesResponse examples(
+			@Parameter(description = "Dictionary form of the noun", example = "泳ぎ") @RequestParam String noun,
+			@Parameter(description = "Case particle", example = "を") @RequestParam String particle,
+			@Parameter(description = "Dictionary form of the verb or adjective", example = "覚える") @RequestParam String verb,
+			@Parameter(description = "Only examples from one register; omit for any",
+					schema = @Schema(allowableValues = { "written", "conv" })) @RequestParam(required = false) Register register,
+			@Parameter(description = "Most examples to return, 1 to 20") @RequestParam(defaultValue = "5") int limit) {
 		checkLimit(limit, MAX_EXAMPLES_LIMIT);
 		return new ExamplesResponse(service.examples(new PairKey(noun, particle, verb), register, limit));
 	}
@@ -108,7 +137,7 @@ public class CollocationController {
 	 *
 	 * @param text Japanese text of one or more sentences.
 	 */
-	public record CheckRequest(String text) {
+	public record CheckRequest(@Schema(example = "泳ぎを学ぶのは難しい", maxLength = 5000) String text) {
 	}
 
 	/**
