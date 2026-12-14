@@ -30,7 +30,10 @@ def database() -> str:
         admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
         try:
             with psycopg.connect(conninfo, autocommit=True) as conn:
-                for migration in sorted(MIGRATIONS.glob("V*__*.sql")):
+                # By version number, as Flyway orders them: V10 after V2.
+                for migration in sorted(
+                    MIGRATIONS.glob("V*__*.sql"), key=lambda path: int(path.name[1:].split("__")[0])
+                ):
                     conn.execute(migration.read_text())
             yield conninfo
         finally:

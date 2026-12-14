@@ -140,8 +140,9 @@ CREATE UNIQUE INDEX pair_npv ON pair(noun_id, particle, verb_id);
 ```
 `end` is a reserved word in Postgres, hence `start_offset`/`end_offset`. The pipeline loads
 a new build with `COPY` into `*_next` tables, then renames them over the live ones in the
-same transaction; `corpus_build` records which build is live. Until the collocation
-service runs Flyway itself (milestone 3), `make migrate` applies the migrations.
+same transaction; `corpus_build` records which build is live. The collocation service
+applies the migrations at startup; `make migrate` applies them without it (to run the
+pipeline before the service is in docker-compose, milestone 4).
 
 ### Scoring
 - **logDice** (also used by Sketch Engine). It's stable across corpus sizes and doesn't
@@ -149,9 +150,15 @@ service runs Flyway itself (milestone 3), `make migrate` applies the migrations.
   `logDice = 14 + log2( 2·f(noun,particle,verb) / (f(noun,particle) + f(verb)) )`
 - **Candidates** for a pair (noun, particle, verb) are corpus pairs with the same noun that
   share either the particle (other verbs) or the verb (other particles).
-- **Flag** a pair if it isn't in the corpus (or below a minimum frequency), or if its
-  logDice is well below the best candidate. Tune the threshold on the test set in §7.
-  The best candidates become its suggestions.
+- **Flag rule** (thresholds are `collocate.scoring.*` properties; raise them as the corpus
+  grows, tune them on the test set in §7):
+  - A noun the corpus has seen in fewer than 2 pairs is not judged: no flag, no
+    suggestions (`enoughData: false`). Too little data to say anything.
+  - Suggestions are candidates seen at least twice, strongest logDice first. On a thin
+    corpus, a pair seen once with a rare verb gets a high logDice by accident.
+  - A pair is flagged if it isn't in the corpus (or below a minimum frequency) and it has
+    at least one suggestion. With no reliable alternative it is not judged.
+  - Later (milestone 7): also flag a pair whose logDice is well below its best suggestion.
 - **Register is for scoring, not a label.** `freq_written`/`freq_conv` record which
   corpus a pair was counted in, not whether the pair itself is written or spoken
   Japanese. Wikipedia will outnumber Tatoeba about 20:1, so scoring on the merged count
@@ -172,7 +179,8 @@ service runs Flyway itself (milestone 3), `make migrate` applies the migrations.
 ```
 POST /v1/check      { "text": "泳ぎを学ぶのは難しい" }
 → { "pairs": [ { "start": 0, "end": 5, "noun": "泳ぎ", "particle": "を",
-                 "verb": "学ぶ", "freq": 3, "logdice": 1.2, "flagged": true,
+                 "verb": "学ぶ", "freq": 0, "logdice": null, "flagged": true,
+                 "enoughData": true,
                  "suggestions": [
                    {"particle":"を","verb":"覚える","freq":812,"logdice":9.4},
                    {"particle":"を","verb":"習う","freq":640,"logdice":8.9} ] } ] }
