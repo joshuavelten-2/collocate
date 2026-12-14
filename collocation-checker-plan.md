@@ -92,7 +92,16 @@ scoring (it's math on query results).
   service's OpenAPI spec, and framework-agnostic offset→highlight logic.
 - **Service-to-service**: REST/JSON with OpenAPI contracts
   ([ADR-0002](docs/adr/0002-rest-between-services.md)).
-- **Data**: Postgres ([ADR-0001](docs/adr/0001-postgres-for-corpus-data.md)).
+- **Data**: Postgres ([ADR-0001](docs/adr/0001-postgres-for-corpus-data.md)), read with
+  `JdbcClient` and plain SQL ([ADR-0007](docs/adr/0007-jdbcclient-not-jpa.md)).
+
+### Tooling
+- **Python**: a uv workspace under `python/` with one lockfile: `extraction/` (shared
+  text → pairs rules), `pipeline/` and `parser/` both depend on it. ruff + pytest.
+- **Java**: Java 21, Spring Boot, Maven via the `./mvnw` wrapper. One Maven project per
+  service (`collocation-service/`, `gateway/`).
+- **Running it**: docker-compose for Postgres and the services; a root Makefile for common
+  commands (`make up`, `make test`, `make pipeline`).
 - **Fallback, if you want to drop the parser service**: Java with Sudachi splits the words,
   and a rule pairs each noun + case particle with the next verb in the clause. It's
   simpler, but it misses long-distance pairs (泳ぎを子どもの頃に覚えた).
@@ -177,7 +186,7 @@ runnable.
 
 | # | Milestone | Done when |
 |---|---|---|
-| 0 | Repo setup | Monorepo (`pipeline/`, `parser/`, `collocation-service/`, `gateway/`, `web/`, `extension/`, `packages/`), docker-compose with Postgres, CI running lint and tests |
+| 0 | Repo setup | Monorepo (`python/` uv workspace with `extraction/`, `pipeline/`, `parser/`; `collocation-service/`; later `gateway/`, `web/`, `extension/`, `packages/`), docker-compose with Postgres, CI running lint and tests |
 | 1 | Pipeline on Tatoeba | Tatoeba loaded into Postgres; `泳ぎ を 覚える` has a count |
 | 2 | Parser service | `/parse` returns pairs with correct UTF-16 positions; unit tests incl. a non-BMP character |
 | 3 | Collocation service | `/check`, `/suggest`, `/examples` against Postgres, calling the parser; Spring tests |
