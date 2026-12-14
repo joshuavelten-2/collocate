@@ -96,10 +96,11 @@ scoring (it's math on query results).
   `JdbcClient` and plain SQL ([ADR-0007](docs/adr/0007-jdbcclient-not-jpa.md)).
 
 ### Tooling
-- **Python**: a uv workspace under `python/` with one lockfile: `extraction/` (shared
+- **Python**: a uv workspace under `nlp/` with one lockfile: `extraction/` (shared
   text → pairs rules), `pipeline/` and `parser/` both depend on it. ruff + pytest.
 - **Java**: Java 21, Spring Boot, Maven via the `./mvnw` wrapper. One Maven project per
-  service (`collocation-service/`, `gateway/`).
+  service (`collocation/`, `gateway/`).
+- **Frontend** (later): `ui/` with `web/` (React), `extension/` (Svelte), `shared/`.
 - **Running it**: docker-compose for Postgres and the services; a root Makefile for common
   commands (`make up`, `make test`, `make pipeline`).
 - **Fallback, if you want to drop the parser service**: Java with Sudachi splits the words,
@@ -186,7 +187,7 @@ runnable.
 
 | # | Milestone | Done when |
 |---|---|---|
-| 0 | Repo setup | Monorepo (`python/` uv workspace with `extraction/`, `pipeline/`, `parser/`; `collocation-service/`; later `gateway/`, `web/`, `extension/`, `packages/`), docker-compose with Postgres, CI running lint and tests |
+| 0 | Repo setup | Monorepo (`nlp/` uv workspace with `extraction/`, `pipeline/`, `parser/`; `collocation/`; later `gateway/`, `ui/`), docker-compose with Postgres, CI running lint and tests |
 | 1 | Pipeline on Tatoeba | Tatoeba loaded into Postgres; `泳ぎ を 覚える` has a count |
 | 2 | Parser service | `/parse` returns pairs with correct UTF-16 positions; unit tests incl. a non-BMP character |
 | 3 | Collocation service | `/check`, `/suggest`, `/examples` against Postgres, calling the parser; Spring tests |
