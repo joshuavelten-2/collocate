@@ -17,6 +17,22 @@ services:
       timeout: 3s
       retries: 10
 
+  # Parses text into pairs (milestone 2). Internal: only the collocation service calls it;
+  # the port is published for local testing.
+  parser:
+    build:
+      context: ./nlp
+      dockerfile: parser/Dockerfile
+    ports:
+      - "${PARSER_PORT:-8000}:8000"
+    healthcheck:
+      # /health only answers once the GiNZA model is loaded.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+
   # Applies the collocation service's Flyway migrations, then exits. Run it with
   # `make migrate`. It is in a profile so that `docker compose up --wait` skips it.
   migrate:
