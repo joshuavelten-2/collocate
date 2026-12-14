@@ -1,2 +1,5 @@
 .coverage
 coverage.xml
+
+# Downloaded source corpora (make pipeline)
+/data/

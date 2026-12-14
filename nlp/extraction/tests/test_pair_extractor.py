@@ -48,3 +48,8 @@ def test_offsets_point_into_the_full_text_across_sentences(extractor):
     text = "友達と会った。家に帰る。"
     pair = next(p for p in extractor.extract(text) if p.noun == "家")
     assert text[pair.start : pair.end] == "家に帰る"
+
+
+def test_extract_many_matches_extract_for_each_text(extractor):
+    texts = ["泳ぎを覚えた", "泳ぎは難しい", "𠮷野さんが泳ぎを学ぶ"]
+    assert list(extractor.extract_many(texts)) == [extractor.extract(t) for t in texts]

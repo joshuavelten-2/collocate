@@ -3,7 +3,7 @@ name = "pipeline"
 version = "0.1.0"
 description = "Offline batch job that builds corpus data from source corpora."
 requires-python = ">=3.12"
-dependencies = ["extraction"]
+dependencies = ["extraction", "psycopg[binary]>=3.2"]
 
 [tool.uv.sources]
 extraction = { workspace = true }
