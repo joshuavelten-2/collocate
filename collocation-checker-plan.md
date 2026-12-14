@@ -26,8 +26,9 @@ for learners, backed by real usage counts rather than model opinion.
 ### Core features (v1)
 1. **Check**: paste a sentence. Each noun + particle + verb pair is scored against a corpus.
    Rare or unseen pairs are highlighted.
-2. **Suggest**: for a flagged pair, show the most common verbs for that noun + particle
-   (e.g. 泳ぎを → 覚える, 習う, …) with frequency bars.
+2. **Suggest**: for a flagged pair, show common collocations that keep the noun and change
+   the particle, the verb, or both (泳ぎを学ぶ → 泳ぎを覚える／習う; 妻を会う → 妻に会う),
+   with frequency bars.
 3. **Examples**: real corpus sentences for any pair, with the pair highlighted and the
    source shown.
 4. **Register**: label each count as *written* (Wikipedia) or *conversational* (Tatoeba).
@@ -38,7 +39,9 @@ for learners, backed by real usage counts rather than model opinion.
   decides."
 - **Did you mean**: use embeddings to suggest verbs with similar meaning that are more
   common with that noun.
-- **Chrome extension**: select text → right-click → "Check collocations" → popup.
+- **Chrome extension**: select a chunk of text on any page → right-click → "Check
+  collocations" → unnatural pairs are highlighted in place → click one for suggestions
+  ([ADR-0004](docs/adr/0004-extension-highlights-in-page.md)).
 
 ### Not in scope
 - Grammar checking (tense, conjugation, keigo).
@@ -50,30 +53,49 @@ for learners, backed by real usage counts rather than model opinion.
 ## 3. Architecture
 
 ```
-            ┌───────────────────────── offline, run once ─────────────────────────┐
-            │  corpus (Wikipedia + Tatoeba)                                       │
-            │     → Python pipeline (GiNZA dependency parse)                      │
-            │     → extract (noun, particle, verb) by dictionary form             │
-            │     → count, score (logDice), sample example sentences              │
-            │     → SQLite file  ──────────────────────────────┐                  │
-            └──────────────────────────────────────────────────┼──────────────────┘
-                                                               ▼
- Web UI (React/Next.js) ─┐                           ┌───────────────────┐
-                         ├──► Go API (main service) ─┤ SQLite (read-only)│
- Chrome ext (stretch) ───┘        │                  └───────────────────┘
-                                  ▼
-                       Python parse service (FastAPI + GiNZA)
-                       POST /parse → pairs with character positions
+        ┌──────────────────────── offline batch job ────────────────────────┐
+        │  corpus (Wikipedia + Tatoeba)                                     │
+        │     → Python pipeline (GiNZA dependency parse)                    │
+        │     → extract (noun, particle, verb) by dictionary form           │
+        │     → count, score (logDice), sample example sentences            │
+        │     → load into Postgres ──────────────────────────┐              │
+        └────────────────────────────────────────────────────┼──────────────┘
+                                                             ▼
+ Web app (React) ──────┐                                ┌──────────┐
+                       ├──► Gateway ──► Collocation ────┤ Postgres │
+ Chrome ext (Svelte) ──┘   (Spring      service         └──────────┘
+                            Cloud       (Spring Boot)
+                            Gateway)        │ REST
+                                            ▼
+                                     Parser service
+                                     (FastAPI + GiNZA)
 ```
 
-- **Go API**: routing, lookups, ranking, rate limiting, CORS. Owns the public API.
-- **Python parse service**: its only job is to parse the input sentence. GiNZA is
-  Python-only, so it stays a separate small service.
-- **Pipeline**: Python, run offline. It produces a single SQLite file that the Go service
-  opens read-only.
-- **Fallback, if you want a single service**: Go with Kagome (or Java with Sudachi)
-  splits the words, and a rule pairs each noun + case particle with the next verb in the
-  clause. It's simpler, but it misses long-distance pairs (泳ぎを子どもの頃に覚えた).
+Split services only where there's a real reason: a different runtime, a different scaling
+profile, or a cost/secret to isolate.
+
+| Service | Tech | Owns | Why it's separate |
+|---|---|---|---|
+| **Corpus pipeline** | Python + GiNZA | Building corpus data | A batch job, not a service. Runs offline for hours; nothing calls it. |
+| **Parser service** | Python, FastAPI + GiNZA | Parsing input text into pairs | GiNZA is Python-only, and dependency parsing is needed for long-distance pairs. Stateless and CPU-heavy, so it scales on its own. |
+| **Collocation service** | Spring Boot | `/check`, `/suggest`, `/examples`; the only reader of corpus data | The core domain logic: lookups, scoring, flagging, ranking. |
+| **Gateway** | Spring Cloud Gateway | The public entry point | CORS, per-IP rate limiting, request size cap, routing. Needed because the extension can't hold secrets. |
+| **Explain service** (stretch) | Spring Boot + Spring AI | LLM calls | Isolates the API key, cost and rate limits. |
+| **User service** (future) | Spring Boot + Postgres | Accounts, history, saved pairs | Not built until a feature needs it. |
+
+Deliberately *not* split: check/suggest/examples (same data, change together), and
+scoring (it's math on query results).
+
+- **Frontends**: React (Vite, no Next.js: nothing to server-render) for the web app;
+  Svelte for the Chrome extension (small bundle, no runtime, suits injected content
+  scripts). Shared TypeScript packages: an API client generated from the collocation
+  service's OpenAPI spec, and framework-agnostic offset→highlight logic.
+- **Service-to-service**: REST/JSON with OpenAPI contracts
+  ([ADR-0002](docs/adr/0002-rest-between-services.md)).
+- **Data**: Postgres ([ADR-0001](docs/adr/0001-postgres-for-corpus-data.md)).
+- **Fallback, if you want to drop the parser service**: Java with Sudachi splits the words,
+  and a rule pairs each noun + case particle with the next verb in the clause. It's
+  simpler, but it misses long-distance pairs (泳ぎを子どもの頃に覚えた).
 
 ## 4. Data
 
@@ -92,61 +114,82 @@ Example sentences shown in the UI need attribution per their license.
 - Store dictionary forms so conjugations match (覚えた → 覚える).
 - Parsing is slow. Parallelize with `nlp.pipe(n_process=…)` and run overnight.
 
-### Schema (SQLite)
+### Schema (Postgres, sketch; migrations owned by the collocation service via Flyway)
 ```sql
-lemma   (id INTEGER PK, text TEXT, pos TEXT, freq INTEGER)
-pair    (id INTEGER PK, noun_id INT, particle TEXT, verb_id INT,
-         freq INTEGER, freq_written INTEGER, freq_conv INTEGER, logdice REAL)
-example (id INTEGER PK, pair_id INT, sentence TEXT, source TEXT,
-         start INT, end INT)            -- positions of the pair, for highlighting
-CREATE INDEX pair_np ON pair(noun_id, particle);
-CREATE INDEX pair_npv ON pair(noun_id, particle, verb_id);
+corpus_build (id BIGINT PK, built_at TIMESTAMPTZ, sources TEXT, is_live BOOLEAN)
+lemma   (id BIGINT PK, text TEXT, pos TEXT, freq INTEGER)
+pair    (id BIGINT PK, noun_id BIGINT, particle TEXT, verb_id BIGINT,
+         freq INTEGER, freq_written INTEGER, freq_conv INTEGER, logdice DOUBLE PRECISION)
+example (id BIGINT PK, pair_id BIGINT, sentence TEXT, source TEXT,
+         start_offset INT, end_offset INT)   -- UTF-16 positions of the pair, for highlighting
+CREATE INDEX pair_np  ON pair(noun_id, particle);
+CREATE UNIQUE INDEX pair_npv ON pair(noun_id, particle, verb_id);
 ```
+`end` is a reserved word in Postgres, hence `start_offset`/`end_offset`. The pipeline loads
+a new build with `COPY` into staging tables, then swaps; `corpus_build` records which build
+is live.
 
 ### Scoring
 - **logDice** (also used by Sketch Engine). It's stable across corpus sizes and doesn't
   overrate rare words:
   `logDice = 14 + log2( 2·f(noun,particle,verb) / (f(noun,particle) + f(verb)) )`
+- **Candidates** for a pair (noun, particle, verb) are corpus pairs with the same noun that
+  share either the particle (other verbs) or the verb (other particles).
 - **Flag** a pair if it isn't in the corpus (or below a minimum frequency), or if its
-  logDice is well below the best alternative for the same noun + particle. Tune the
-  threshold on the test set in §7.
+  logDice is well below the best candidate. Tune the threshold on the test set in §7.
+  The best candidates become its suggestions.
 
 ## 5. API
 
-### Go API (public)
+### Collocation service (public, via the gateway)
 ```
 POST /v1/check      { "text": "泳ぎを学ぶのは難しい" }
 → { "pairs": [ { "start": 0, "end": 5, "noun": "泳ぎ", "particle": "を",
                  "verb": "学ぶ", "freq": 3, "logdice": 1.2, "flagged": true,
-                 "suggestions": [ {"verb":"覚える","freq":812,"logdice":9.4},
-                                  {"verb":"習う","freq":640,"logdice":8.9} ] } ] }
+                 "suggestions": [
+                   {"particle":"を","verb":"覚える","freq":812,"logdice":9.4},
+                   {"particle":"を","verb":"習う","freq":640,"logdice":8.9} ] } ] }
 
-GET  /v1/suggest?noun=泳ぎ&particle=を&limit=10
+GET  /v1/suggest?noun=泳ぎ&particle=を&verb=学ぶ&limit=10
 GET  /v1/examples?noun=泳ぎ&particle=を&verb=覚える&register=conv&limit=5
 POST /v1/explain    (stretch) { "a": {...pair}, "b": {...pair} }
 ```
-`start`/`end` are **character positions in the input**. Any client (web, extension) can
-highlight without parsing again. Design this in from day one.
+`start`/`end` are **positions in the input, counted in UTF-16 code units**
+([ADR-0003](docs/adr/0003-utf16-offsets.md)), the way JavaScript and Java count. Any client
+(web, extension) can highlight without parsing again. Input can be a large chunk (the
+extension sends whole selections). The collocation service passes it whole to the parser,
+which splits it into sentences and returns offsets into the full text; the gateway caps
+request size (e.g. 5,000 characters).
 
-### Python parse service (internal)
+### Parser service (internal)
 ```
 POST /parse { "text": "..." } → { "pairs": [ {noun, particle, verb, start, end} ] }
 ```
+Offsets are converted from GiNZA's code points to UTF-16 before responding. The parser
+returns pairs, not tokens ([ADR-0005](docs/adr/0005-parser-returns-pairs.md)); its extraction
+rules live in a Python package shared with the pipeline, so corpus and input are paired
+identically.
 
-## 6. Milestones (~30 h)
+## 6. Milestones
 
-| # | Milestone | Done when | Est. |
-|---|---|---|---|
-| 0 | Repo setup | Monorepo (`pipeline/`, `parser/`, `api/`, `web/`), docker-compose, CI running lint and tests | 2 h |
-| 1 | Pipeline on Tatoeba | SQLite built from Tatoeba; `泳ぎ を 覚える` has a count | 4 h |
-| 2 | Pipeline on Wikipedia sample | 2–5M sentences parsed, logDice computed, register split | 5 h |
-| 3 | Parse service | `/parse` returns pairs with correct positions; unit tests | 2 h |
-| 4 | Go API | `/check`, `/suggest`, `/examples` against SQLite; table-driven tests | 5 h |
-| 5 | Web UI | Paste → highlights → click for suggestions + examples | 7 h |
-| 6 | Evaluation | Test set in §7 runs as an automated test; threshold tuned; results in README | 2 h |
-| 7 | Deploy | Public URL (Fly.io / Render), rate limiting, README with demo GIF | 3 h |
-| S1 | Explain (LLM, grounded in examples) | Explanation quotes only retrieved examples | +3 h |
-| S2 | Chrome extension (select → check) | Right-click menu + popup, calls the public API | +5 h |
+Built piece by piece: each milestone introduces one new thing and ends with something
+runnable.
+
+| # | Milestone | Done when |
+|---|---|---|
+| 0 | Repo setup | Monorepo (`pipeline/`, `parser/`, `collocation-service/`, `gateway/`, `web/`, `extension/`, `packages/`), docker-compose with Postgres, CI running lint and tests |
+| 1 | Pipeline on Tatoeba | Tatoeba loaded into Postgres; `泳ぎ を 覚える` has a count |
+| 2 | Parser service | `/parse` returns pairs with correct UTF-16 positions; unit tests incl. a non-BMP character |
+| 3 | Collocation service | `/check`, `/suggest`, `/examples` against Postgres, calling the parser; Spring tests |
+| 4 | End to end | docker-compose runs all three; `curl /v1/check` works |
+| 5 | Web app (React) | Paste → highlights → click for suggestions + examples |
+| 6 | Pipeline on Wikipedia sample | 2–5M sentences parsed, logDice computed, register split |
+| 7 | Evaluation | Test set in §7 runs as an automated test; threshold tuned; results in README |
+| 8 | Gateway | All public traffic through Spring Cloud Gateway; CORS, per-IP rate limit, size cap |
+| 9 | Deploy | Public URL, README with demo GIF |
+| 10 | Chrome extension (Svelte) | Select → right-click → in-page highlights → click for suggestions |
+| S1 | Explain service (LLM, grounded in examples) | Explanation quotes only retrieved examples |
+| S2 | Observability | OpenTelemetry traces across gateway → collocation → parser |
 
 ## 7. Test set (from real learner errors)
 
@@ -161,6 +204,7 @@ POST /parse { "text": "..." } → { "pairs": [ {noun, particle, verb, start, end
 | 泳ぎを覚える | no flag |
 | 契約が終わる / 契約がまとまる | no flag for either (both natural, meanings differ) |
 | 泳ぎを子どもの頃に覚えた | pairs 泳ぎ + を + 覚える (long distance; the rule-based fallback fails here) |
+| 𠮷野さんが泳ぎを学ぶ | flag 泳ぎを学ぶ with offsets correct in UTF-16 (𠮷 is outside the BMP) |
 
 Known limits to document: verb-only choices with no noun (帰ってもらう vs 送ってもらう),
 and pairs where the noun is the wrong word.
@@ -171,13 +215,17 @@ and pairs where the noun is the wrong word.
   mitigation. Consider adding another conversational source later.
 - **Parser errors**: GiNZA will mis-attach some long sentences. Counts over millions of
   sentences tolerate noise, but example sentences may occasionally look wrong.
-- **DB size**: a pair table from 5M sentences should fit in a few hundred MB of SQLite.
+- **DB size**: a pair table from 5M sentences should fit in a few hundred MB.
   Prune pairs with freq < 2.
+- **Large selections**: the extension can send whole paragraphs. Parser latency grows with
+  input; mitigate with the gateway's size cap (one parser call per request).
 - **Cost**: v1 has no LLM calls. The Explain stretch needs an API key and a per-IP
   limit.
 
 ## 9. Pitch (for README / résumé)
 A learner-facing Japanese collocation checker. A Python pipeline parses millions of
-sentences into noun‑particle‑verb statistics, a Go API scores user input against them,
-and a React UI shows unnatural pairings with native alternatives and real examples.
-An optional LLM layer explains differences using only retrieved examples.
+sentences into noun‑particle‑verb statistics stored in Postgres. A Spring Boot service,
+behind a Spring Cloud Gateway, scores user input against them using a Python GiNZA parser
+service. A React web app and a Svelte Chrome extension highlight unnatural pairings in
+place, with native alternatives and real examples. An optional LLM layer explains
+differences using only retrieved examples.
