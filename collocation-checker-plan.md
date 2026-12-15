@@ -70,7 +70,7 @@ app is the demo and test harness for the same editor pieces, not a separate prod
                                                              ▼
  Web app (React) ──────┐                                ┌──────────┐
                        ├──► Gateway ──► Collocation ────┤ Postgres │
- Chrome ext (Svelte) ──┘   (Spring      service         └──────────┘
+ Chrome ext (React) ───┘   (Spring      service         └──────────┘
                             Cloud       (Spring Boot)
                             Gateway)        │ REST
                                             ▼
@@ -94,8 +94,8 @@ Deliberately *not* split: check/suggest/examples (same data, change together), a
 scoring (it's math on query results).
 
 - **Frontends**: React (Vite, no Next.js: nothing to server-render) for the web app;
-  Svelte for the Chrome extension (small bundle, no runtime, suits injected content
-  scripts). Shared TypeScript packages: an API client generated from the collocation
+  React for the Chrome extension too, so the suggestion card and underlines are one set
+  of components ([ADR-0008](docs/adr/0008-react-for-the-extension.md)). Shared TypeScript packages: an API client generated from the collocation
   service's OpenAPI spec, and framework-agnostic offset→highlight logic.
 - **Service-to-service**: REST/JSON with OpenAPI contracts
   ([ADR-0002](docs/adr/0002-rest-between-services.md)).
@@ -108,8 +108,10 @@ scoring (it's math on query results).
 - **Java**: Java 21, Spring Boot, Maven via the `./mvnw` wrapper. One Maven project per
   service (`collocation/`, `gateway/`).
 - **Frontend**: a pnpm workspace under `ui/`: `web/` (React + Vite, CSS modules),
-  `shared/` (design tokens, the API client, offset → highlight segments, source
-  attribution), later `extension/` (Svelte). The client's types are generated from
+  `shared/` (the theme CSS, the API client, offset → highlight segments, source
+  attribution), later `extension/` (React too, so the components are shared:
+  [ADR-0008](docs/adr/0008-react-for-the-extension.md)). Colours, themes and fonts are
+  decided in [`design/`](design/README.md); `make theme` generates the CSS from it. The client's types are generated from
   `ui/shared/openapi.json`, which `make api-spec` saves from the running collocation service;
   CI fails if either drifts. TypeScript stays on 6.x: 7.x has no compiler API yet, which
   openapi-typescript and typescript-eslint need. `pnpm dev` proxies `/v1` to
@@ -274,6 +276,6 @@ and pairs where the noun is the wrong word.
 A learner-facing Japanese collocation checker. A Python pipeline parses millions of
 sentences into noun‑particle‑verb statistics stored in Postgres. A Spring Boot service,
 behind a Spring Cloud Gateway, scores user input against them using a Python GiNZA parser
-service. A React web app and a Svelte Chrome extension highlight unnatural pairings in
+service. A React web app and Chrome extension highlight unnatural pairings in
 place, with native alternatives and real examples. An optional LLM layer explains
 differences using only retrieved examples.

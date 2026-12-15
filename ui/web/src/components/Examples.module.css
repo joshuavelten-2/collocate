@@ -8,26 +8,26 @@
 }
 
 .example {
-  border-left: 3px solid var(--sand);
+  border-left: 3px solid var(--color-band);
   padding: var(--space-1) var(--space-2);
 }
 
 .sentence {
-  font-size: 18px;
-  line-height: 30px;
+  font-size: var(--text-pair-size);
+  line-height: var(--text-pair-line-height);
 }
 
 .sentence mark {
-  background: var(--forest-100);
-  color: var(--ink);
+  background: var(--color-brand-subtle);
+  color: var(--color-text);
   border-radius: var(--radius-sm);
   font-weight: 600;
 }
 
 .example a {
-  color: var(--ink-muted);
+  color: var(--color-text-muted);
 }
 
 .error {
-  color: var(--error);
+  color: var(--color-error);
 }

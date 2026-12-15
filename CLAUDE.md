@@ -13,3 +13,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Design
+
+Colours, themes and fonts are decided in `design/` at the repo root (start with `design/README.md`). UI code uses only the CSS variables generated from it (`make theme`); never hard-code a colour or font size in `ui/`.

@@ -1,4 +1,4 @@
-.PHONY: up down psql pipeline smoke api-spec api-spec-json lint test test-nlp test-collocation test-ui
+.PHONY: up down psql pipeline smoke api-spec api-spec-json theme lint test test-nlp test-collocation test-ui
 
 # Host port for Postgres; override if 5432 is taken, e.g. `make up POSTGRES_PORT=5433`.
 POSTGRES_PORT ?= 5432
@@ -39,6 +39,9 @@ api-spec-json: ## Save only the spec; CI compares it with the committed one
 	curl -fsS http://localhost:$(COLLOCATION_PORT)/v3/api-docs \
 		| python3 -c 'import json, sys; spec = json.load(sys.stdin); spec.pop("servers", None); print(json.dumps(spec, indent=2, ensure_ascii=False))' \
 		> $(API_SPEC)
+
+theme: ## Regenerate the UI's theme CSS from the decisions in design/
+	cd ui && pnpm --filter @collocate/shared gen:theme
 
 lint: ## Lint every project
 	cd nlp && uv run ruff check . && uv run ruff format --check .

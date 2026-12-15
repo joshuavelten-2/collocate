@@ -173,3 +173,20 @@ describe("App", () => {
     expect(screen.getByLabelText("Japanese text")).toHaveValue(TEXT);
   });
 });
+
+describe("ThemePicker", () => {
+  it("sets the page's theme and remembers it", async () => {
+    const user = userEvent.setup();
+    render(<App api={fakeApi()} />);
+
+    await user.selectOptions(screen.getByLabelText("Theme"), "dark");
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("collocate.theme")).toBe("dark");
+
+    await user.selectOptions(screen.getByLabelText("Theme"), "system");
+
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(localStorage.getItem("collocate.theme")).toBeNull();
+  });
+});

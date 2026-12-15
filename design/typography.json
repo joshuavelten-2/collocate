@@ -1,0 +1,50 @@
+{
+  "families": {
+    "sans": "\"Noto Sans JP\", \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", \"Yu Gothic UI\", \"Meiryo\", system-ui, sans-serif"
+  },
+  "styles": {
+    "display": {
+      "size": "32px",
+      "line-height": "40px",
+      "weight": 700
+    },
+    "heading": {
+      "size": "20px",
+      "line-height": "28px",
+      "weight": 600
+    },
+    "editor": {
+      "size": "20px",
+      "line-height": "2",
+      "weight": 400,
+      "letter-spacing": "0.02em"
+    },
+    "body": {
+      "size": "16px",
+      "line-height": "26px",
+      "weight": 400
+    },
+    "pair": {
+      "size": "18px",
+      "line-height": "30px",
+      "weight": 400
+    },
+    "label": {
+      "size": "13px",
+      "line-height": "18px",
+      "weight": 600
+    },
+    "caption": {
+      "size": "13px",
+      "line-height": "20px",
+      "weight": 400
+    },
+    "eyebrow": {
+      "size": "11px",
+      "line-height": "16px",
+      "weight": 700,
+      "letter-spacing": "0.08em",
+      "transform": "uppercase"
+    }
+  }
+}

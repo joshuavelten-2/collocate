@@ -6,11 +6,11 @@
 
 body {
   margin: 0;
-  background: var(--sand-50);
-  color: var(--ink);
+  background: var(--color-page);
+  color: var(--color-text);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 26px;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
 }
 
 h1,
@@ -21,11 +21,11 @@ p {
 }
 
 a {
-  color: var(--forest);
+  color: var(--color-brand);
 }
 
 :focus-visible {
-  outline: 2px solid var(--forest);
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
 

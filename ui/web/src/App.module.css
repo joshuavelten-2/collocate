@@ -1,6 +1,6 @@
 .band {
-  background: var(--sand);
-  border-bottom: 1px solid var(--sand-300);
+  background: var(--color-band);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .bandInner {
@@ -9,11 +9,18 @@
   padding: var(--space-6) var(--space-4);
 }
 
+.bandTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
 .title {
-  color: var(--forest);
-  font-size: 32px;
-  line-height: 40px;
-  font-weight: 700;
+  color: var(--color-brand);
+  font-size: var(--text-display-size);
+  line-height: var(--text-display-line-height);
+  font-weight: var(--text-display-weight);
 }
 
 .tagline {
@@ -42,17 +49,17 @@
 }
 
 .panel {
-  background: var(--surface);
-  border: 1px solid var(--sand-300);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-4);
 }
 
 .heading {
-  color: var(--forest);
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 600;
+  color: var(--color-brand);
+  font-size: var(--text-heading-size);
+  line-height: var(--text-heading-line-height);
+  font-weight: var(--text-heading-weight);
 }
 
 .intro {
@@ -62,8 +69,8 @@
 }
 
 .error {
-  background: var(--error-100);
-  color: var(--error);
+  background: var(--color-error-subtle);
+  color: var(--color-error);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
 }
@@ -72,7 +79,7 @@
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 var(--space-4) var(--space-6);
-  color: var(--ink-muted);
-  font-size: 13px;
-  line-height: 20px;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
 }

@@ -1,0 +1,96 @@
+{
+  "brand": {
+    "sand": "#ebd999",
+    "forest": "#00592e"
+  },
+  "default": "light",
+  "roles": {
+    "page": "Page background.",
+    "surface": "Cards, panels, the editor page, the suggestion card.",
+    "band": "The brand band: header strip, the text box frame. Background only.",
+    "hover": "Hover and subtle raised areas.",
+    "border": "Borders and dividers. Decorative; never the only edge of a control.",
+    "text": "Body text and the learner's own text.",
+    "text-muted": "Secondary text: counts, sources, help.",
+    "brand": "Headings, links, primary buttons, focus rings, selected state.",
+    "brand-strong": "Primary button hover and pressed.",
+    "brand-subtle": "Frequency bar track, selected rows, highlighted pair in an example.",
+    "on-brand": "Text and icons on brand and brand-strong.",
+    "bar": "Frequency bars.",
+    "flag": "Flagged pair: its underline.",
+    "flag-subtle": "Flagged pair: background when it is active.",
+    "flag-text": "Text that labels a flagged pair, e.g. 'Natives rarely write this'.",
+    "unjudged": "Not-enough-data pair: its dotted underline.",
+    "error": "Errors from the service.",
+    "error-subtle": "Background of an error message."
+  },
+  "themes": {
+    "light": {
+      "label": "Light",
+      "color-scheme": "light",
+      "colors": {
+        "page": "#faf5e8",
+        "surface": "#ffffff",
+        "band": "#ebd999",
+        "hover": "#f4ead0",
+        "border": "#d9c27a",
+        "text": "#1d2b22",
+        "text-muted": "#5b5a4a",
+        "brand": "#00592e",
+        "brand-strong": "#00401f",
+        "brand-subtle": "#e2efe5",
+        "on-brand": "#faf5e8",
+        "bar": "#2e7d52",
+        "flag": "#a8481f",
+        "flag-subtle": "#f6d9c8",
+        "flag-text": "#7e3313",
+        "unjudged": "#8a7a4a",
+        "error": "#9b1c1c",
+        "error-subtle": "#f9dcdc"
+      },
+      "shadows": {
+        "card": "0 1px 2px rgb(29 43 34 / 0.06), 0 12px 40px -12px rgb(29 43 34 / 0.18)",
+        "popover": "0 18px 48px -12px rgb(29 43 34 / 0.35)"
+      }
+    },
+    "dark": {
+      "label": "Dark",
+      "color-scheme": "dark",
+      "colors": {
+        "page": "#0f1712",
+        "surface": "#17211b",
+        "band": "#24301f",
+        "hover": "#22302a",
+        "border": "#3a4a3f",
+        "text": "#ece6d2",
+        "text-muted": "#b0ab93",
+        "brand": "#ebd999",
+        "brand-strong": "#f6ecc4",
+        "brand-subtle": "#233a2c",
+        "on-brand": "#00401f",
+        "bar": "#6cc494",
+        "flag": "#f08a5d",
+        "flag-subtle": "#4a2618",
+        "flag-text": "#f7b896",
+        "unjudged": "#b8a970",
+        "error": "#f28b82",
+        "error-subtle": "#3d1b1b"
+      },
+      "shadows": {
+        "card": "0 1px 2px rgb(0 0 0 / 0.4), 0 12px 40px -12px rgb(0 0 0 / 0.6)",
+        "popover": "0 18px 48px -12px rgb(0 0 0 / 0.7)"
+      }
+    }
+  },
+  "contrast": [
+    { "text": "text", "on": ["page", "surface", "band", "hover", "brand-subtle", "flag-subtle"], "min": 4.5 },
+    { "text": "text-muted", "on": ["page", "surface"], "min": 4.5 },
+    { "text": "brand", "on": ["page", "surface", "band"], "min": 4.5 },
+    { "text": "on-brand", "on": ["brand", "brand-strong"], "min": 4.5 },
+    { "text": "flag-text", "on": ["flag-subtle"], "min": 4.5 },
+    { "text": "error", "on": ["page", "error-subtle"], "min": 4.5 },
+    { "text": "flag", "on": ["page", "surface"], "min": 3 },
+    { "text": "unjudged", "on": ["page", "surface"], "min": 3 },
+    { "text": "bar", "on": ["surface", "brand-subtle"], "min": 3 }
+  ]
+}
