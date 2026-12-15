@@ -1,6 +1,7 @@
+import { pairText, verdictOf } from "@collocate/shared";
 import type { CheckedPair } from "@collocate/shared";
 
-import { VERDICT_LABEL, pairText, verdictOf } from "../verdict";
+import { VERDICT_LABEL } from "../verdict";
 import styles from "./PairList.module.css";
 import ui from "./ui.module.css";
 

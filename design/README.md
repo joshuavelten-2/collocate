@@ -10,6 +10,9 @@ generated from it; don't write colours or font sizes anywhere else, use the vari
 | [`typography.json`](typography.json) | The font stack and the type styles |
 | [`layout.json`](layout.json) | Spacing, corner radii, motion, and how pair underlines are drawn |
 
+To see the components in every state and theme (toolbar: Light, Dark, Side by side), run
+`make storybook`.
+
 After changing any of them, run `make theme` (writes `ui/shared/src/theme.css` and
 `theme.ts`). CI fails if the generated files are stale or a theme fails its contrast checks.
 

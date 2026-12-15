@@ -1,0 +1,43 @@
+.badge {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: var(--text-label-size);
+  font-weight: 700;
+  color: var(--color-on-brand);
+  background: var(--color-brand);
+  box-shadow:
+    0 0 0 3px var(--color-band),
+    var(--shadow-card);
+  cursor: pointer;
+}
+
+.hasIssues {
+  color: var(--color-surface);
+  background: var(--color-flag);
+}
+
+.checking {
+  animation: pulse 1s var(--motion-ease) infinite;
+}
+
+.badge:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 4px;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checking {
+    animation: none;
+    opacity: 0.7;
+  }
+}

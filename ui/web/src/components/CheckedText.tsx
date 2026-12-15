@@ -1,7 +1,12 @@
-import { pickPair, segmentText, type CheckedPair } from "@collocate/shared";
+import {
+  type CheckedPair,
+  pickPair,
+  segmentText,
+  verdictOf,
+} from "@collocate/shared";
 import type { KeyboardEvent } from "react";
 
-import { VERDICT_LABEL, verdictOf } from "../verdict";
+import { VERDICT_LABEL } from "../verdict";
 import styles from "./CheckedText.module.css";
 import ui from "./ui.module.css";
 
