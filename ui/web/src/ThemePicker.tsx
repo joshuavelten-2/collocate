@@ -1,7 +1,7 @@
 import { THEMES } from "@collocate/shared";
 import { useState } from "react";
 
-import { applyTheme, savedTheme, type ThemeChoice } from "../theme";
+import { applyTheme, savedTheme, type ThemeChoice } from "./theme";
 import styles from "./ThemePicker.module.css";
 
 /** Picks the page's theme; the choice is remembered on this device. */

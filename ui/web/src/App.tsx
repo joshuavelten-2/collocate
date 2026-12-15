@@ -1,112 +1,128 @@
 import {
-  ApiError,
+  HighlightedTextarea,
+  IssueRow,
+  SuggestionCard,
+  type CardSuggestion,
+} from "@collocate/components";
+import {
+  pairText,
   type CheckedPair,
   type CollocationApi,
 } from "@collocate/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import styles from "./App.module.css";
-import { CheckedText } from "./components/CheckedText";
-import { PairList } from "./components/PairList";
-import { PairPanel } from "./components/PairPanel";
-import { TextInput } from "./components/TextInput";
-import { ThemePicker } from "./components/ThemePicker";
+import { ThemePicker } from "./ThemePicker";
+import { useExamples } from "./useExamples";
+import { DEBOUNCE_MS, useLiveCheck, type CheckStatus } from "./useLiveCheck";
 
-type Check =
-  | { state: "editing" }
-  | { state: "checking" }
-  | { state: "failed"; message: string }
-  | { state: "checked"; text: string; pairs: CheckedPair[] };
+/** Identifies a pair across checks of the same text. */
+const keyOf = (pair: CheckedPair) => `${pair.start}:${pairText(pair)}`;
 
 /**
- * The checker: paste text, see its pairs highlighted, open one for suggestions and examples.
+ * The live editor: a page to write on, with pairs underlined as the learner types and a
+ * rail of suggestions beside it. Clicking an underline or a suggestion opens its card.
  *
  * @param props.api The collocation service.
+ * @param props.initialText The text to start with, e.g. from a shared link.
+ * @param props.debounceMs How long typing must pause before a check.
  */
-export function App({ api }: { api: CollocationApi }) {
-  const [text, setText] = useState("");
-  const [check, setCheck] = useState<Check>({ state: "editing" });
-  const [selected, setSelected] = useState<number>();
-
-  async function runCheck() {
-    const submitted = text;
-    setCheck({ state: "checking" });
-    setSelected(undefined);
-    try {
-      const pairs = await api.check(submitted);
-      setCheck({ state: "checked", text: submitted, pairs });
-      const firstFlagged = pairs.findIndex((pair) => pair.flagged);
-      setSelected(firstFlagged < 0 ? undefined : firstFlagged);
-    } catch (e) {
-      setCheck({
-        state: "failed",
-        message:
-          e instanceof ApiError
-            ? e.message
-            : "Something went wrong. Try again.",
-      });
-    }
-  }
-
-  const checked = check.state === "checked" ? check : undefined;
-  const selectedPair =
-    selected === undefined ? undefined : checked?.pairs[selected];
+export function App({
+  api,
+  initialText = "",
+  debounceMs = DEBOUNCE_MS,
+}: {
+  api: CollocationApi;
+  initialText?: string;
+  debounceMs?: number;
+}) {
+  const live = useLiveCheck(api, initialText, debounceMs);
+  const [activeKey, setActiveKey] = useState<string>();
+  const activeIndex = live.pairs.findIndex((p) => keyOf(p) === activeKey);
+  const active = activeIndex < 0 ? undefined : live.pairs[activeIndex];
+  const issues = live.pairs.filter((pair) => pair.flagged);
+  // The rail lists flagged pairs; a pair the corpus can't judge shows only while open.
+  const shown = live.pairs.filter((pair) => pair.flagged || pair === active);
 
   return (
-    <>
-      <header className={styles.band}>
-        <div className={styles.bandInner}>
-          <div className={styles.bandTop}>
-            <h1 className={styles.title}>Collocate</h1>
-            <ThemePicker />
-          </div>
-          <p className={styles.tagline}>
-            Paste Japanese text. See which word pairings native writers actually
-            use.
-          </p>
+    <div className={styles.page}>
+      <header className={styles.top}>
+        <h1 className={styles.brand}>Collocate</h1>
+        <div className={styles.topEnd}>
+          <Status status={live.status} />
+          <ThemePicker />
         </div>
       </header>
 
-      <main className={styles.layout}>
-        <section className={styles.editor} aria-label="Your text">
-          {checked ? (
-            <CheckedText
-              text={checked.text}
-              pairs={checked.pairs}
-              selected={selected}
-              onSelect={setSelected}
-              onEdit={() => setCheck({ state: "editing" })}
-            />
-          ) : (
-            <TextInput
-              text={text}
-              onChange={setText}
-              onSubmit={runCheck}
-              checking={check.state === "checking"}
-            />
-          )}
-          {check.state === "failed" && (
+      <div className={styles.body}>
+        <main className={styles.paper}>
+          <HighlightedTextarea
+            className={styles.editor}
+            label="Your text"
+            placeholder="Write or paste Japanese here. Try 宝くじを当たる or 泳ぎを学ぶ."
+            value={live.text}
+            onChange={(next) => {
+              live.setText(next);
+              setActiveKey(undefined);
+            }}
+            pairs={live.pairs}
+            activeIndex={active ? activeIndex : undefined}
+            onPairClick={(index) => setActiveKey(keyOf(live.pairs[index]!))}
+          />
+        </main>
+
+        <aside className={styles.rail} aria-label="Suggestions">
+          <p className={styles.count}>
+            <span className={styles.countNumber}>{issues.length}</span>{" "}
+            {issues.length === 1 ? "suggestion" : "suggestions"}
+          </p>
+          {live.status.state === "failed" && (
             <p className={styles.error} role="alert">
-              {check.message}
+              {live.status.message}
             </p>
           )}
-        </section>
-
-        <aside className={styles.panel} aria-label="Pair details">
-          {checked && selectedPair ? (
-            <PairPanel
-              key={selected}
-              api={api}
-              pair={selectedPair}
-              onBack={() => setSelected(undefined)}
-            />
-          ) : checked ? (
-            <PairList pairs={checked.pairs} onSelect={setSelected} />
-          ) : (
-            <Intro />
+          {live.status.state === "empty" && (
+            <p className={styles.note}>
+              Each noun + particle + verb you write is looked up in a corpus of
+              real Japanese sentences. Pairings natives rarely use are
+              underlined, with what they write instead.
+            </p>
           )}
+          {live.status.state === "checked" && issues.length === 0 && (
+            <p className={styles.note}>Everything reads naturally.</p>
+          )}
+          <ul className={styles.cards}>
+            {shown.map((pair) => (
+              <li key={keyOf(pair)}>
+                {pair === active ? (
+                  <OpenCard
+                    api={api}
+                    original={live.text.slice(pair.start, pair.end)}
+                    pair={pair}
+                    onApply={(suggestion) => {
+                      live.apply(pair, suggestion);
+                      setActiveKey(undefined);
+                    }}
+                    onIgnore={() => {
+                      live.ignore(pair);
+                      setActiveKey(undefined);
+                    }}
+                  />
+                ) : (
+                  <IssueRow
+                    original={live.text.slice(pair.start, pair.end)}
+                    suggestion={
+                      pair.suggestions[0] &&
+                      pairText({ noun: pair.noun, ...pair.suggestions[0] })
+                    }
+                    onOpen={() => setActiveKey(keyOf(pair))}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
         </aside>
-      </main>
+      </div>
 
       <footer className={styles.footer}>
         Counts and example sentences come from{" "}
@@ -116,19 +132,60 @@ export function App({ api }: { api: CollocationApi }) {
         </a>
         .
       </footer>
-    </>
+    </div>
   );
 }
 
-function Intro() {
+function Status({ status }: { status: CheckStatus }) {
+  const label = {
+    empty: "",
+    checking: "Checking…",
+    checked: "Up to date",
+    failed: "Not checked",
+  }[status.state];
   return (
-    <div className={styles.intro}>
-      <h2 className={styles.heading}>How it works</h2>
-      <p>
-        Each noun + particle + verb in your text is looked up in a corpus of
-        real Japanese sentences. Pairings that natives rarely use are
-        highlighted, with what they use instead and example sentences.
-      </p>
+    <span className={styles.status} role="status">
+      {label}
+    </span>
+  );
+}
+
+/** A pair's card, open in the rail, with examples of its strongest suggestion. */
+function OpenCard({
+  api,
+  original,
+  pair,
+  onApply,
+  onIgnore,
+}: {
+  api: CollocationApi;
+  original: string;
+  pair: CheckedPair;
+  onApply: (suggestion: CardSuggestion) => void;
+  onIgnore: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const best = pair.flagged ? pair.suggestions[0] : undefined;
+  const examples = useExamples(
+    api,
+    best && { noun: pair.noun, particle: best.particle, verb: best.verb },
+  );
+
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }, []);
+
+  return (
+    <div ref={ref} className={styles.openCard}>
+      <SuggestionCard
+        original={original}
+        pair={pair}
+        suggestions={pair.suggestions}
+        examples={examples}
+        defaultExpanded
+        onApply={onApply}
+        onIgnore={onIgnore}
+      />
     </div>
   );
 }

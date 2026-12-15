@@ -15,8 +15,12 @@ const api = new HttpCollocationApi(
   import.meta.env.VITE_API_URL ?? window.location.origin,
 );
 
+// A link can carry text to check: /?text=泳ぎを学ぶ
+const initialText =
+  new URLSearchParams(window.location.search).get("text") ?? "";
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App api={api} />
+    <App api={api} initialText={initialText} />
   </StrictMode>,
 );

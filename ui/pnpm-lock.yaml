@@ -103,6 +103,9 @@ importers:
 
   web:
     dependencies:
+      '@collocate/components':
+        specifier: workspace:*
+        version: link:../components
       '@collocate/shared':
         specifier: workspace:*
         version: link:../shared
