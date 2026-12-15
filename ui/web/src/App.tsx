@@ -1,10 +1,15 @@
 import {
+  DEBOUNCE_MS,
   HighlightedTextarea,
   IssueRow,
   SuggestionCard,
+  useExamples,
+  useLiveCheck,
   type CardSuggestion,
+  type CheckStatus,
 } from "@collocate/components";
 import {
+  pairId,
   pairText,
   type CheckedPair,
   type CollocationApi,
@@ -13,11 +18,12 @@ import { useEffect, useRef, useState } from "react";
 
 import styles from "./App.module.css";
 import { ThemePicker } from "./ThemePicker";
-import { useExamples } from "./useExamples";
-import { DEBOUNCE_MS, useLiveCheck, type CheckStatus } from "./useLiveCheck";
 
-/** Identifies a pair across checks of the same text. */
-const keyOf = (pair: CheckedPair) => `${pair.start}:${pairText(pair)}`;
+/** Identifies one occurrence of a pair across checks of the same text. */
+type OccurrenceKey = `${number}:${string}`;
+
+const keyOf = (pair: CheckedPair): OccurrenceKey =>
+  `${pair.start}:${pairId(pair)}`;
 
 /**
  * The live editor: a page to write on, with pairs underlined as the learner types and a
@@ -37,7 +43,7 @@ export function App({
   debounceMs?: number;
 }) {
   const live = useLiveCheck(api, initialText, debounceMs);
-  const [activeKey, setActiveKey] = useState<string>();
+  const [activeKey, setActiveKey] = useState<OccurrenceKey>();
   const activeIndex = live.pairs.findIndex((p) => keyOf(p) === activeKey);
   const active = activeIndex < 0 ? undefined : live.pairs[activeIndex];
   const issues = live.pairs.filter((pair) => pair.flagged);
@@ -67,7 +73,12 @@ export function App({
             }}
             pairs={live.pairs}
             activeIndex={active ? activeIndex : undefined}
-            onPairClick={(index) => setActiveKey(keyOf(live.pairs[index]!))}
+            onPairClick={(index) => {
+              const pair = live.pairs[index];
+              if (pair) {
+                setActiveKey(keyOf(pair));
+              }
+            }}
           />
         </main>
 
@@ -136,13 +147,15 @@ export function App({
   );
 }
 
+const STATUS_LABEL: Record<CheckStatus["state"], string> = {
+  empty: "",
+  checking: "Checking…",
+  checked: "Up to date",
+  failed: "Not checked",
+};
+
 function Status({ status }: { status: CheckStatus }) {
-  const label = {
-    empty: "",
-    checking: "Checking…",
-    checked: "Up to date",
-    failed: "Not checked",
-  }[status.state];
+  const label = STATUS_LABEL[status.state];
   return (
     <span className={styles.status} role="status">
       {label}
@@ -172,7 +185,7 @@ function OpenCard({
   );
 
   useEffect(() => {
-    ref.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, []);
 
   return (

@@ -19,7 +19,12 @@ const api = new HttpCollocationApi(
 const initialText =
   new URLSearchParams(window.location.search).get("text") ?? "";
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (!root) {
+  throw new Error("index.html has no #root element");
+}
+
+createRoot(root).render(
   <StrictMode>
     <App api={api} initialText={initialText} />
   </StrictMode>,

@@ -1,7 +1,12 @@
 import { THEMES } from "@collocate/shared";
 import { useState } from "react";
 
-import { applyTheme, savedTheme, type ThemeChoice } from "./theme";
+import {
+  applyTheme,
+  isThemeChoice,
+  savedTheme,
+  type ThemeChoice,
+} from "./theme";
 import styles from "./ThemePicker.module.css";
 
 /** Picks the page's theme; the choice is remembered on this device. */
@@ -14,9 +19,11 @@ export function ThemePicker() {
       <select
         value={choice}
         onChange={(event) => {
-          const next = event.target.value as ThemeChoice;
-          applyTheme(next);
-          setChoice(next);
+          const next = event.target.value;
+          if (isThemeChoice(next)) {
+            applyTheme(next);
+            setChoice(next);
+          }
         }}
       >
         <option value="system">System</option>

@@ -72,14 +72,18 @@ export function HighlightedTextarea({
         : [],
     );
     const index = pickPair(covering, pairs);
-    if (index !== undefined) {
-      onPairClick(index, anchorOf(index));
+    const anchor = index === undefined ? undefined : anchorOf(index);
+    if (index !== undefined && anchor) {
+      onPairClick(index, anchor);
     }
   }
 
-  function anchorOf(index: number): AnchorRect {
-    const wrap = wrapRef.current!.getBoundingClientRect();
-    const mark = backdropRef.current!.querySelector(`[data-pair="${index}"]`);
+  function anchorOf(index: number): AnchorRect | undefined {
+    if (!wrapRef.current || !backdropRef.current) {
+      return undefined;
+    }
+    const wrap = wrapRef.current.getBoundingClientRect();
+    const mark = backdropRef.current.querySelector(`[data-pair="${index}"]`);
     const rect = mark?.getClientRects()[0] ?? wrap;
     return {
       left: rect.left - wrap.left,
@@ -97,14 +101,15 @@ export function HighlightedTextarea({
             segment.spans.filter((i) => underlined[i]),
             pairs,
           );
-          if (index === undefined) {
+          const pair = index === undefined ? undefined : pairs[index];
+          if (index === undefined || !pair) {
             return <span key={segment.start}>{segment.text}</span>;
           }
           return (
             <span
               key={segment.start}
               data-pair={index}
-              className={`${styles.mark} ${styles[verdictOf(pairs[index]!)]} ${
+              className={`${styles.mark} ${styles[verdictOf(pair)]} ${
                 index === activeIndex ? styles.active : ""
               }`}
             >
@@ -125,7 +130,9 @@ export function HighlightedTextarea({
         onChange={(event) => onChange(event.target.value)}
         onClick={(event) => pairAtCaret(event.currentTarget)}
         onScroll={(event) => {
-          backdropRef.current!.scrollTop = event.currentTarget.scrollTop;
+          if (backdropRef.current) {
+            backdropRef.current.scrollTop = event.currentTarget.scrollTop;
+          }
         }}
       />
     </div>

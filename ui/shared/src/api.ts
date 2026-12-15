@@ -15,11 +15,7 @@ export type Example = components["schemas"]["Example"];
 export type Register = Example["register"];
 
 /** A pair by its dictionary forms. */
-export interface PairKey {
-  noun: string;
-  particle: string;
-  verb: string;
-}
+export type PairKey = Pick<CheckedPair, "noun" | "particle" | "verb">;
 
 /** The longest text the service checks, in UTF-16 code units. */
 export const MAX_TEXT_LENGTH = 5000;
@@ -113,9 +109,17 @@ async function send<T>(
   if (data !== undefined) {
     return data;
   }
-  const detail = (error as Problem | undefined)?.detail;
+  const detail = isProblem(error) ? error.detail : undefined;
   throw new ApiError(
     detail ?? `The collocation service failed (HTTP ${response.status}).`,
     response.status,
+  );
+}
+
+function isProblem(body: unknown): body is Problem {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    (!("detail" in body) || typeof body.detail === "string")
   );
 }

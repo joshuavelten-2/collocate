@@ -13,3 +13,10 @@ export { IssueRow } from "./IssueRow/IssueRow";
 export { SuggestionCard } from "./SuggestionCard/SuggestionCard";
 export { SuggestionPopover } from "./SuggestionCard/SuggestionPopover";
 export type { CardPair, CardSuggestion, ExamplesState } from "./types";
+export { useExamples } from "./hooks/useExamples";
+export {
+  DEBOUNCE_MS,
+  useLiveCheck,
+  type CheckStatus,
+  type LiveCheck,
+} from "./hooks/useLiveCheck";
