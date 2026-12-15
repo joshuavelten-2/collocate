@@ -1,0 +1,93 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.pair {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.particle {
+  color: var(--forest);
+  margin: 0 0.1em;
+}
+
+.section {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.suggestions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.suggestion {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(7em, auto) 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  background: var(--sand-100);
+}
+
+.shown,
+.shown:hover {
+  background: var(--forest-100);
+  border-color: var(--forest-500);
+}
+
+.suggestionText {
+  font-size: 18px;
+}
+
+.suggestionText strong {
+  color: var(--forest);
+}
+
+.bar {
+  height: 8px;
+  background: var(--forest-100);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.shown .bar {
+  background: var(--surface);
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  background: var(--forest-500);
+  border-radius: var(--radius-sm);
+}

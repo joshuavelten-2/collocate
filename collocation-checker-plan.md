@@ -23,8 +23,17 @@ for learners, backed by real usage counts rather than model opinion.
 
 ## 2. Product
 
+**End goal: a Grammarly-like Chrome extension.** The learner writes in any text box on any
+site; unnatural pairs get underlined as they type; clicking an underline opens a card with
+what natives write instead, and one click applies it. Every milestone serves this. The web
+app is the demo and test harness for the same editor pieces, not a separate product.
+
 ### Core features (v1)
-1. **Check**: paste a sentence. Each noun + particle + verb pair is scored against a corpus.
+0. **Live underlines, in place**: checked as you type (debounced, only changed sentences
+   re-sent), drawn over the text box itself, in the extension and in the web app's editor.
+   A card on the underline shows suggestions and examples; **Apply** rewrites the text
+   (particle swaps first; verb swaps once the parser can conjugate).
+1. **Check**: each sentence written. Each noun + particle + verb pair is scored against a corpus.
    Rare or unseen pairs are highlighted.
 2. **Suggest**: for a flagged pair, show common collocations that keep the noun and change
    the particle, the verb, or both (泳ぎを学ぶ → 泳ぎを覚える／習う; 妻を会う → 妻に会う),
@@ -39,16 +48,14 @@ for learners, backed by real usage counts rather than model opinion.
   decides."
 - **Did you mean**: use embeddings to suggest verbs with similar meaning that are more
   common with that noun.
-- **Chrome extension**: select a chunk of text on any page → right-click → "Check
-  collocations" → unnatural pairs are highlighted in place → click one for suggestions
-  ([ADR-0004](docs/adr/0004-extension-highlights-in-page.md)).
 
 ### Not in scope
 - Grammar checking (tense, conjugation, keigo).
 - Choosing between two verbs that are both natural but mean different things (e.g.
   契約が終わる "the contract expires" vs 契約がまとまる "the deal is done"). Frequency
   can't tell intent. Show both pairs and their examples, and don't flag either.
-- Live underlines as you type (Grammarly-style). That's 20+ h on its own.
+- Rich editors that draw their own text (Google Docs' canvas). Plain text boxes and
+  ordinary `contenteditable` first.
 
 ## 3. Architecture
 
@@ -100,7 +107,13 @@ scoring (it's math on query results).
   text → pairs rules), `pipeline/` and `parser/` both depend on it. ruff + pytest.
 - **Java**: Java 21, Spring Boot, Maven via the `./mvnw` wrapper. One Maven project per
   service (`collocation/`, `gateway/`).
-- **Frontend** (later): `ui/` with `web/` (React), `extension/` (Svelte), `shared/`.
+- **Frontend**: a pnpm workspace under `ui/`: `web/` (React + Vite, CSS modules),
+  `shared/` (design tokens, the API client, offset → highlight segments, source
+  attribution), later `extension/` (Svelte). The client's types are generated from
+  `ui/shared/openapi.json`, which `make api-spec` saves from the running collocation service;
+  CI fails if either drifts. TypeScript stays on 6.x: 7.x has no compiler API yet, which
+  openapi-typescript and typescript-eslint need. `pnpm dev` proxies `/v1` to
+  `localhost:8080` (override with `COLLOCATION_URL`), so no CORS is needed until the gateway.
 - **Running it**: docker-compose for Postgres and the services; a root Makefile for common
   commands (`make up`, `make test`, `make pipeline`).
 - **Fallback, if you want to drop the parser service**: Java with Sudachi splits the words,
@@ -216,12 +229,13 @@ runnable.
 | 2 | Parser service | `/parse` returns pairs with correct UTF-16 positions; unit tests incl. a non-BMP character |
 | 3 | Collocation service | `/check`, `/suggest`, `/examples` against Postgres, calling the parser; Spring tests |
 | 4 | End to end | docker-compose runs all three; `curl /v1/check` works |
-| 5 | Web app (React) | Paste → highlights → click for suggestions + examples |
-| 6 | Pipeline on Wikipedia sample | 2–5M sentences parsed, logDice computed, register split |
-| 7 | Evaluation | Test set in §7 runs as an automated test; threshold tuned; results in README |
-| 8 | Gateway | All public traffic through Spring Cloud Gateway; CORS, per-IP rate limit, size cap |
-| 9 | Deploy | Public URL, README with demo GIF |
-| 10 | Chrome extension (Svelte) | Select → right-click → in-page highlights → click for suggestions |
+| 5 | Web app (React) | ✅ Paste → highlights → click for suggestions + examples. Superseded by 6: its API client, highlight logic and tokens carry over |
+| 6 | Live editor core | Framework-agnostic in `ui/shared`: an overlay that underlines pairs on a `<textarea>` as you type (debounced, per-sentence cache), and a suggestion card anchored to the underline. The web app becomes one editor using it. Checked in a real browser |
+| 7 | Chrome extension MVP | Underlines and cards in text boxes on any site (content script, shadow DOM), talking to the local stack |
+| 8 | Trustworthy suggestions | Wikipedia sample loaded (register split); particle swaps ranked properly (妻を会う → 妻に会う); §7 test set runs as an automated test |
+| 9 | Apply | One click rewrites the text: particle swaps, then verb swaps conjugated by the parser service (学んだ → 覚えた) |
+| 10 | Gateway + deploy | Public API behind Spring Cloud Gateway (CORS for the extension, per-IP rate limit, size cap); extension points at it; README with demo GIF |
+| 11 | Ship the extension | `contenteditable` support (Gmail-style editors), settings popup, Chrome Web Store listing |
 | S1 | Explain service (LLM, grounded in examples) | Explanation quotes only retrieved examples |
 | S2 | Observability | OpenTelemetry traces across gateway → collocation → parser |
 

@@ -54,6 +54,28 @@ jobs:
           cache-dependency-path: collocation/pom.xml
       - run: ./mvnw -B verify
 
+  ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: ui/package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: API types match the committed spec
+        run: pnpm --filter @collocate/shared gen:api && git diff --exit-code shared/src/schema.ts
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
   # Milestone 4: builds every image, starts the whole stack, and checks a sentence through
   # it: collocation service → parser service → Postgres.
   end-to-end:
@@ -70,5 +92,7 @@ jobs:
           echo "$response"
           echo "$response" | jq -e '.pairs[0] | .noun == "泳ぎ" and .verb == "学ぶ" and .flagged
             and ([.suggestions[].verb] == ["覚える", "教える"])'
+      - name: Committed OpenAPI spec matches the service (run `make api-spec` if not)
+        run: make api-spec-json && git diff --exit-code ui/shared/openapi.json
       - if: failure()
         run: docker compose logs

@@ -1,0 +1,406 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Collocation service",
+    "description": "Checks the noun + particle + verb pairs in Japanese text against corpus counts. Offsets (start/end) count UTF-16 code units, as JavaScript and Java do.",
+    "version": "v1"
+  },
+  "paths": {
+    "/v1/check": {
+      "post": {
+        "tags": [
+          "collocation-controller"
+        ],
+        "summary": "Check every pair in a text",
+        "description": "Flags pairs that are rare or unseen in the corpus when it has better collocations for the noun. Pairs whose noun the corpus barely knows have enoughData: false and are never flagged.",
+        "operationId": "check",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Every pair in the text, flagged or not",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Text missing or longer than 5,000 UTF-16 units",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The parser service is unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/suggest": {
+      "get": {
+        "tags": [
+          "collocation-controller"
+        ],
+        "summary": "Suggest collocations for a pair",
+        "description": "Collocations with the same noun that share the particle or the verb, strongest (logDice) first, whether or not the pair itself would be flagged.",
+        "operationId": "suggest",
+        "parameters": [
+          {
+            "name": "noun",
+            "in": "query",
+            "description": "Dictionary form of the noun",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "泳ぎ"
+          },
+          {
+            "name": "particle",
+            "in": "query",
+            "description": "Case particle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "を"
+          },
+          {
+            "name": "verb",
+            "in": "query",
+            "description": "Dictionary form of the verb or adjective",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "学ぶ"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Most suggestions to return, 1 to 50",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/examples": {
+      "get": {
+        "tags": [
+          "collocation-controller"
+        ],
+        "summary": "Find example sentences of a pair",
+        "description": "Real corpus sentences, with the pair's position (UTF-16 units) and the source to attribute.",
+        "operationId": "examples",
+        "parameters": [
+          {
+            "name": "noun",
+            "in": "query",
+            "description": "Dictionary form of the noun",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "泳ぎ"
+          },
+          {
+            "name": "particle",
+            "in": "query",
+            "description": "Case particle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "を"
+          },
+          {
+            "name": "verb",
+            "in": "query",
+            "description": "Dictionary form of the verb or adjective",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "覚える"
+          },
+          {
+            "name": "register",
+            "in": "query",
+            "description": "Only examples from one register; omit for any",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "written",
+                "conv"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Most examples to return, 1 to 20",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 5
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamplesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CheckRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "泳ぎを学ぶのは難しい",
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
+      "CheckResponse": {
+        "type": "object",
+        "properties": {
+          "pairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckedPair"
+            }
+          }
+        },
+        "required": [
+          "pairs"
+        ]
+      },
+      "CheckedPair": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "end": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noun": {
+            "type": "string"
+          },
+          "particle": {
+            "type": "string"
+          },
+          "verb": {
+            "type": "string"
+          },
+          "freq": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "logdice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "flagged": {
+            "type": "boolean"
+          },
+          "enoughData": {
+            "type": "boolean"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            }
+          }
+        },
+        "required": [
+          "end",
+          "enoughData",
+          "flagged",
+          "freq",
+          "logdice",
+          "noun",
+          "particle",
+          "start",
+          "suggestions",
+          "verb"
+        ]
+      },
+      "Suggestion": {
+        "type": "object",
+        "properties": {
+          "particle": {
+            "type": "string"
+          },
+          "verb": {
+            "type": "string"
+          },
+          "freq": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "logdice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "freq",
+          "logdice",
+          "particle",
+          "verb"
+        ]
+      },
+      "SuggestResponse": {
+        "type": "object",
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            }
+          }
+        },
+        "required": [
+          "suggestions"
+        ]
+      },
+      "Example": {
+        "type": "object",
+        "properties": {
+          "sentence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "written",
+              "conv"
+            ]
+          },
+          "start": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "end": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "end",
+          "register",
+          "sentence",
+          "source",
+          "start"
+        ]
+      },
+      "ExamplesResponse": {
+        "type": "object",
+        "properties": {
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Example"
+            }
+          }
+        },
+        "required": [
+          "examples"
+        ]
+      }
+    }
+  }
+}

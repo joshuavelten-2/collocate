@@ -2,6 +2,7 @@ package com.collocate.collocation.web;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -186,7 +187,10 @@ class CollocationApiTest {
 			.andExpect(jsonPath("$.paths['/v1/check'].post").exists())
 			.andExpect(jsonPath("$.paths['/v1/suggest'].get").exists())
 			.andExpect(jsonPath("$.paths['/v1/examples'].get.parameters[?(@.name == 'register')].schema.enum[*]",
-					containsInAnyOrder("written", "conv")));
+					containsInAnyOrder("written", "conv")))
+			.andExpect(jsonPath("$.components.schemas.CheckedPair.required", hasItems("start", "logdice", "suggestions")))
+			.andExpect(jsonPath("$.components.schemas.CheckedPair.properties.logdice.type", hasItems("number", "null")))
+			.andExpect(jsonPath("$.components.schemas.ProblemDetail.required").doesNotExist());
 	}
 
 }

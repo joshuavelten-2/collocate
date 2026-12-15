@@ -1,0 +1,94 @@
+/* Pieces shared by the components: buttons, headings, muted text, verdict chips. */
+
+.primaryButton,
+.secondaryButton,
+.linkButton {
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: var(--forest);
+  color: var(--on-forest);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-6);
+  font-weight: 600;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--forest-700);
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.secondaryButton {
+  background: var(--surface);
+  color: var(--forest);
+  border: 1px solid var(--forest);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+}
+
+.secondaryButton:hover {
+  background: var(--sand-100);
+}
+
+.linkButton {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--forest);
+  text-decoration: underline;
+}
+
+.heading {
+  color: var(--forest);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.muted {
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.chip {
+  display: inline-block;
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-2);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip-flagged {
+  background: var(--flag-100);
+  color: var(--flag-700);
+}
+
+.chip-unjudged {
+  background: var(--sand-100);
+  color: var(--ink-muted);
+}
+
+.chip-seen {
+  background: var(--forest-100);
+  color: var(--forest);
+}
