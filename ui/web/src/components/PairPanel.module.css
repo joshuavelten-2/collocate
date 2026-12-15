@@ -13,14 +13,14 @@
 }
 
 .pair {
-  font-size: 32px;
-  line-height: 40px;
-  font-weight: 700;
-  color: var(--ink);
+  font-size: var(--text-display-size);
+  line-height: var(--text-display-line-height);
+  font-weight: var(--text-display-weight);
+  color: var(--color-text);
 }
 
 .particle {
-  color: var(--forest);
+  color: var(--color-brand);
   margin: 0 0.1em;
 }
 
@@ -47,7 +47,7 @@
   align-items: center;
   gap: var(--space-4);
   font: inherit;
-  color: var(--ink);
+  color: var(--color-text);
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -57,37 +57,37 @@
 }
 
 .suggestion:hover {
-  background: var(--sand-100);
+  background: var(--color-hover);
 }
 
 .shown,
 .shown:hover {
-  background: var(--forest-100);
-  border-color: var(--forest-500);
+  background: var(--color-brand-subtle);
+  border-color: var(--color-bar);
 }
 
 .suggestionText {
-  font-size: 18px;
+  font-size: var(--text-pair-size);
 }
 
 .suggestionText strong {
-  color: var(--forest);
+  color: var(--color-brand);
 }
 
 .bar {
   height: 8px;
-  background: var(--forest-100);
+  background: var(--color-brand-subtle);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .shown .bar {
-  background: var(--surface);
+  background: var(--color-surface);
 }
 
 .barFill {
   display: block;
   height: 100%;
-  background: var(--forest-500);
+  background: var(--color-bar);
   border-radius: var(--radius-sm);
 }

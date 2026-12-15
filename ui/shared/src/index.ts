@@ -11,3 +11,4 @@ export {
 } from "./api";
 export { pickPair, segmentText, type Segment, type Span } from "./highlight";
 export { attribution, type Attribution } from "./source";
+export { DEFAULT_THEME, THEMES, type ThemeId } from "./theme";

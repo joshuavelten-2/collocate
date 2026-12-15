@@ -1,0 +1,12 @@
+{
+  "space": { "1": "4px", "2": "8px", "3": "12px", "4": "16px", "6": "24px", "8": "32px" },
+  "radius": { "sm": "4px", "md": "8px", "lg": "12px", "pill": "999px" },
+  "motion": { "fast": "120ms", "ease": "cubic-bezier(0.2, 0, 0, 1)" },
+  "underline": {
+    "offset": "0.32em",
+    "flagged-style": "solid",
+    "flagged-thickness": "2.5px",
+    "unjudged-style": "dotted",
+    "unjudged-thickness": "2px"
+  }
+}

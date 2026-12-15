@@ -4,10 +4,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./theme.css": "./src/theme.css"
   },
   "scripts": {
     "gen:api": "openapi-typescript openapi.json -o src/schema.ts && prettier --write src/schema.ts",
+    "gen:theme": "node scripts/build-theme.mjs && prettier --write src/theme.css src/theme.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
@@ -15,6 +16,7 @@
     "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "openapi-typescript": "^7.13.0",
     "typescript": "^6.0.3"
   }

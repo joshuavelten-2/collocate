@@ -10,6 +10,7 @@ import { CheckedText } from "./components/CheckedText";
 import { PairList } from "./components/PairList";
 import { PairPanel } from "./components/PairPanel";
 import { TextInput } from "./components/TextInput";
+import { ThemePicker } from "./components/ThemePicker";
 
 type Check =
   | { state: "editing" }
@@ -55,7 +56,10 @@ export function App({ api }: { api: CollocationApi }) {
     <>
       <header className={styles.band}>
         <div className={styles.bandInner}>
-          <h1 className={styles.title}>Collocate</h1>
+          <div className={styles.bandTop}>
+            <h1 className={styles.title}>Collocate</h1>
+            <ThemePicker />
+          </div>
           <p className={styles.tagline}>
             Paste Japanese text. See which word pairings native writers actually
             use.

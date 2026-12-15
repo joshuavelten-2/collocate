@@ -4,13 +4,13 @@
 .secondaryButton,
 .linkButton {
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-body-size);
   cursor: pointer;
 }
 
 .primaryButton {
-  background: var(--forest);
-  color: var(--on-forest);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
   border: none;
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-6);
@@ -18,7 +18,7 @@
 }
 
 .primaryButton:hover:not(:disabled) {
-  background: var(--forest-700);
+  background: var(--color-brand-strong);
 }
 
 .primaryButton:disabled {
@@ -27,68 +27,68 @@
 }
 
 .secondaryButton {
-  background: var(--surface);
-  color: var(--forest);
-  border: 1px solid var(--forest);
+  background: var(--color-surface);
+  color: var(--color-brand);
+  border: 1px solid var(--color-brand);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
 }
 
 .secondaryButton:hover {
-  background: var(--sand-100);
+  background: var(--color-hover);
 }
 
 .linkButton {
   background: none;
   border: none;
   padding: 0;
-  color: var(--forest);
+  color: var(--color-brand);
   text-decoration: underline;
 }
 
 .heading {
-  color: var(--forest);
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 600;
+  color: var(--color-brand);
+  font-size: var(--text-heading-size);
+  line-height: var(--text-heading-line-height);
+  font-weight: var(--text-heading-weight);
 }
 
 .label {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--ink-muted);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .muted {
-  color: var(--ink-muted);
-  font-size: 13px;
-  line-height: 20px;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
 }
 
 .chip {
   display: inline-block;
   border-radius: var(--radius-pill);
   padding: 0 var(--space-2);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 600;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  font-weight: var(--text-label-weight);
   white-space: nowrap;
 }
 
 .chip-flagged {
-  background: var(--flag-100);
-  color: var(--flag-700);
+  background: var(--color-flag-subtle);
+  color: var(--color-flag-text);
 }
 
 .chip-unjudged {
-  background: var(--sand-100);
-  color: var(--ink-muted);
+  background: var(--color-hover);
+  color: var(--color-text-muted);
 }
 
 .chip-seen {
-  background: var(--forest-100);
-  color: var(--forest);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand);
 }
