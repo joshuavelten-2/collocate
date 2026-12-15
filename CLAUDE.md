@@ -17,3 +17,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 ### Design
 
 Colours, themes and fonts are decided in `design/` at the repo root (start with `design/README.md`). UI code uses only the CSS variables generated from it (`make theme`); never hard-code a colour or font size in `ui/`.
+
+### Frontend code
+
+TypeScript and React conventions for `ui/` (packages, types, styling, tests) are in `docs/frontend-style.md`.

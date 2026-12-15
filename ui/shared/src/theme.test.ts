@@ -12,12 +12,12 @@ interface Themes {
   contrast: { text: string; on: string[]; min: number }[];
 }
 
-const themes: Themes = JSON.parse(
+const themes = JSON.parse(
   readFileSync(
     join(import.meta.dirname, "../../../design/themes.json"),
     "utf8",
   ),
-);
+) as Themes;
 
 /** WCAG 2 relative luminance of a #rrggbb colour. */
 function luminance(hex: string): number {

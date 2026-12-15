@@ -1,4 +1,4 @@
-import type { CheckedPair } from "./api";
+import type { CheckedPair, PairKey } from "./api";
 
 /**
  * How a pair is shown: flagged (natives rarely write it), unjudged (the corpus can't
@@ -24,10 +24,21 @@ export function verdictOf(
  * @param pair A pair.
  * @returns The pair written out by dictionary form, e.g. `泳ぎを覚える`.
  */
-export function pairText(pair: {
-  noun: string;
-  particle: string;
-  verb: string;
-}): string {
+export function pairText(pair: PairKey): string {
   return `${pair.noun}${pair.particle}${pair.verb}`;
+}
+
+/**
+ * Identifies a pair by its dictionary forms, wherever it occurs. Branded so that any other
+ * string, such as a pair's display text, can't be used in its place.
+ */
+export type PairId = string & { readonly __brand: "PairId" };
+
+/**
+ * @param pair A pair.
+ * @returns Its id. Unlike `pairText`, the parts stay separate: 歌を + 歌う and 歌 + を歌う
+ *     can't collide.
+ */
+export function pairId(pair: PairKey): PairId {
+  return `${pair.noun}|${pair.particle}|${pair.verb}` as PairId;
 }

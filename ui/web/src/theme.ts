@@ -8,7 +8,17 @@ export type ThemeChoice = ThemeId | "system";
 /** @returns The learner's saved choice, or "system" if none. */
 export function savedTheme(): ThemeChoice {
   const saved = localStorage.getItem(STORAGE_KEY);
-  return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : "system";
+  return isThemeId(saved) ? saved : "system";
+}
+
+/** @returns Whether a value names a theme. */
+export function isThemeId(value: unknown): value is ThemeId {
+  return THEMES.some((theme) => theme.id === value);
+}
+
+/** @returns Whether a value is a theme or "system". */
+export function isThemeChoice(value: unknown): value is ThemeChoice {
+  return value === "system" || isThemeId(value);
 }
 
 /**

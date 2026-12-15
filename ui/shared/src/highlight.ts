@@ -30,9 +30,8 @@ export function segmentText(text: string, spans: readonly Span[]): Segment[] {
   }
   const sorted = [...cuts].sort((a, b) => a - b);
   const segments: Segment[] = [];
-  for (let i = 0; i + 1 < sorted.length; i++) {
-    const start = sorted[i]!;
-    const end = sorted[i + 1]!;
+  let start = 0;
+  for (const end of sorted.slice(1)) {
     const covering: number[] = [];
     spans.forEach((span, index) => {
       if (span.start <= start && span.end >= end) {
@@ -45,6 +44,7 @@ export function segmentText(text: string, spans: readonly Span[]): Segment[] {
       text: text.slice(start, end),
       spans: covering,
     });
+    start = end;
   }
   return segments;
 }
@@ -62,13 +62,14 @@ export function pickPair(
   indexes: readonly number[],
   pairs: readonly (Span & { flagged: boolean })[],
 ): number | undefined {
-  let best: number | undefined;
+  let best: { index: number; pair: Span & { flagged: boolean } } | undefined;
   for (const index of indexes) {
-    if (best === undefined || ranksBefore(pairs[index]!, pairs[best]!)) {
-      best = index;
+    const pair = pairs[index];
+    if (pair && (best === undefined || ranksBefore(pair, best.pair))) {
+      best = { index, pair };
     }
   }
-  return best;
+  return best?.index;
 }
 
 function ranksBefore(

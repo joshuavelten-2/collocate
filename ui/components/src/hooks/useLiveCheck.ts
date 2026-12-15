@@ -1,10 +1,12 @@
 import {
   ApiError,
   MAX_TEXT_LENGTH,
+  pairId,
   pairText,
   shiftSpans,
   type CheckedPair,
   type CollocationApi,
+  type PairId,
   type Suggestion,
 } from "@collocate/shared";
 import { useEffect, useRef, useState } from "react";
@@ -57,7 +59,7 @@ export function useLiveCheck(
   const [answered, setAnswered] = useState<{ text: string; error?: string }>({
     text: "",
   });
-  const [ignored, setIgnored] = useState<ReadonlySet<string>>(new Set());
+  const [ignored, setIgnored] = useState<ReadonlySet<PairId>>(new Set());
   const textRef = useRef(text);
   const initialRef = useRef(initialText);
 
@@ -123,9 +125,9 @@ export function useLiveCheck(
   return {
     text,
     setText,
-    pairs: blank ? [] : pairs.filter((pair) => !ignored.has(pairText(pair))),
+    pairs: blank ? [] : pairs.filter((pair) => !ignored.has(pairId(pair))),
     status,
-    ignore: (pair) => setIgnored((keys) => new Set(keys).add(pairText(pair))),
+    ignore: (pair) => setIgnored((keys) => new Set(keys).add(pairId(pair))),
     apply(pair, suggestion) {
       const current = textRef.current;
       setText(
