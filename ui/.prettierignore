@@ -2,3 +2,4 @@ dist
 pnpm-lock.yaml
 # Written by `make api-spec` from the collocation service.
 shared/openapi.json
+storybook-static

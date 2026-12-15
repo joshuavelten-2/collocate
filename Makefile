@@ -1,4 +1,4 @@
-.PHONY: up down psql pipeline smoke api-spec api-spec-json theme lint test test-nlp test-collocation test-ui
+.PHONY: up down psql pipeline smoke api-spec api-spec-json theme storybook lint test test-nlp test-collocation test-ui
 
 # Host port for Postgres; override if 5432 is taken, e.g. `make up POSTGRES_PORT=5433`.
 POSTGRES_PORT ?= 5432
@@ -42,6 +42,9 @@ api-spec-json: ## Save only the spec; CI compares it with the committed one
 
 theme: ## Regenerate the UI's theme CSS from the decisions in design/
 	cd ui && pnpm --filter @collocate/shared gen:theme
+
+storybook: ## Browse the UI components in every state and theme at http://localhost:6006
+	cd ui && pnpm storybook
 
 lint: ## Lint every project
 	cd nlp && uv run ruff check . && uv run ruff format --check .

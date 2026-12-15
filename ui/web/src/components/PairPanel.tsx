@@ -1,7 +1,8 @@
+import { pairText, verdictOf } from "@collocate/shared";
 import type { CheckedPair, CollocationApi, PairKey } from "@collocate/shared";
 import { useState } from "react";
 
-import { VERDICT_LABEL, pairText, verdictOf } from "../verdict";
+import { VERDICT_LABEL } from "../verdict";
 import { Examples } from "./Examples";
 import styles from "./PairPanel.module.css";
 import ui from "./ui.module.css";

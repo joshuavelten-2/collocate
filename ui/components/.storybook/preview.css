@@ -1,0 +1,26 @@
+body {
+  margin: 0;
+}
+
+.sb-themes {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sb-frame {
+  flex: 1;
+  position: relative;
+  padding: var(--space-6);
+  background: var(--color-page);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+.sb-frame-label {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-letter-spacing);
+  text-transform: var(--text-eyebrow-transform);
+  color: var(--color-text-muted);
+}

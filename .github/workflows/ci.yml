@@ -77,6 +77,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+      - name: Storybook builds (every story compiles)
+        run: pnpm build-storybook
 
   # Milestone 4: builds every image, starts the whole stack, and checks a sentence through
   # it: collocation service → parser service → Postgres.

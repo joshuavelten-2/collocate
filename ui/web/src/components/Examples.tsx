@@ -1,14 +1,14 @@
 import {
   ApiError,
   attribution,
-  segmentText,
   type CollocationApi,
   type Example,
   type PairKey,
+  pairText,
+  segmentText,
 } from "@collocate/shared";
 import { useEffect, useState } from "react";
 
-import { pairText } from "../verdict";
 import styles from "./Examples.module.css";
 import ui from "./ui.module.css";
 

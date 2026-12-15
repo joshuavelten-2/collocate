@@ -1,0 +1,82 @@
+/*
+ * The backdrop and the textarea must lay text out identically, or the underlines drift:
+ * every text metric is set on both, from the same variables.
+ */
+/*
+ * The text takes its colour from the surroundings, not the theme: on someone else's site
+ * (the extension) the words are theirs, and only the underlines are ours.
+ */
+.wrap {
+  position: relative;
+  font-family: var(--font-sans);
+  color: inherit;
+}
+
+.backdrop,
+.input {
+  font-family: inherit;
+  font-size: var(--text-editor-size);
+  line-height: var(--text-editor-line-height);
+  letter-spacing: var(--text-editor-letter-spacing);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  tab-size: 4;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+}
+
+.input {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 6lh;
+  field-sizing: content;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  caret-color: var(--color-brand);
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.mark {
+  border-radius: var(--radius-sm);
+  text-decoration-line: underline;
+  text-underline-offset: var(--underline-offset);
+  text-decoration-skip-ink: none;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+
+.flagged {
+  text-decoration-style: var(--underline-flagged-style);
+  text-decoration-thickness: var(--underline-flagged-thickness);
+  text-decoration-color: var(--color-flag);
+}
+
+.flagged.active {
+  /* A tint, not a theme colour: it sits behind the host page's text, light or dark. */
+  background: color-mix(in srgb, var(--color-flag) 22%, transparent);
+}
+
+.unjudged {
+  text-decoration-style: var(--underline-unjudged-style);
+  text-decoration-thickness: var(--underline-unjudged-thickness);
+  text-decoration-color: var(--color-unjudged);
+}
+
+.unjudged.active {
+  background: color-mix(in srgb, var(--color-unjudged) 22%, transparent);
+}

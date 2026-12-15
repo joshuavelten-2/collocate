@@ -108,8 +108,9 @@ scoring (it's math on query results).
 - **Java**: Java 21, Spring Boot, Maven via the `./mvnw` wrapper. One Maven project per
   service (`collocation/`, `gateway/`).
 - **Frontend**: a pnpm workspace under `ui/`: `web/` (React + Vite, CSS modules),
-  `shared/` (the theme CSS, the API client, offset → highlight segments, source
-  attribution), later `extension/` (React too, so the components are shared:
+  `shared/` (the theme CSS, the API client, offset → highlight segments, verdicts,
+  following edits, source attribution), `components/` (the text box with underlines,
+  suggestion card, badge and the rest, in Storybook: `make storybook`), later `extension/` (React too, so the components are shared:
   [ADR-0008](docs/adr/0008-react-for-the-extension.md)). Colours, themes and fonts are
   decided in [`design/`](design/README.md); `make theme` generates the CSS from it. The client's types are generated from
   `ui/shared/openapi.json`, which `make api-spec` saves from the running collocation service;
