@@ -1,0 +1,33 @@
+.examples {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.example {
+  border-left: 3px solid var(--sand);
+  padding: var(--space-1) var(--space-2);
+}
+
+.sentence {
+  font-size: 18px;
+  line-height: 30px;
+}
+
+.sentence mark {
+  background: var(--forest-100);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.example a {
+  color: var(--ink-muted);
+}
+
+.error {
+  color: var(--error);
+}

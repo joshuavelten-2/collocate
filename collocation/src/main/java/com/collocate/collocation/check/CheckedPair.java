@@ -2,6 +2,8 @@ package com.collocate.collocation.check;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.collocate.collocation.corpus.Suggestion;
 
 /**
@@ -19,6 +21,7 @@ import com.collocate.collocation.corpus.Suggestion;
  *                    the pair; it is then never flagged.
  * @param suggestions Collocations to use instead, strongest first; empty unless flagged.
  */
-public record CheckedPair(int start, int end, String noun, String particle, String verb, int freq, Double logdice,
+public record CheckedPair(int start, int end, String noun, String particle, String verb, int freq,
+		@Schema(types = { "number", "null" }, format = "double") Double logdice,
 		boolean flagged, boolean enoughData, List<Suggestion> suggestions) {
 }

@@ -1,0 +1,37 @@
+/*
+ * Design tokens for the web app and the extension, built around the two brand colors
+ * sand #ebd999 (a background only, never text) and forest #00592e. Contrast ratios are
+ * against the background each color is meant for; see the design system artifact.
+ */
+:root {
+  --sand: #ebd999;
+  --sand-50: #faf5e8;
+  --sand-100: #f4ead0;
+  --sand-300: #d9c27a;
+  --sand-600: #8a7a4a;
+  --surface: #ffffff;
+  --forest: #00592e;
+  --forest-700: #00401f;
+  --forest-500: #2e7d52;
+  --forest-100: #e2efe5;
+  --on-forest: var(--sand-50);
+  --ink: #1d2b22;
+  --ink-muted: #5b5a4a;
+  --flag: #a8481f;
+  --flag-100: #f6d9c8;
+  --flag-700: #7e3313;
+  --error: #9b1c1c;
+  --error-100: #f9dcdc;
+
+  --font-sans:
+    "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+}
