@@ -97,6 +97,13 @@ function fakeApi(pairs: CheckedPair[] = [flagged, seen, unjudged]) {
         ],
       };
     }),
+    // Agrees with the corpus's order unless a test says otherwise.
+    rank: vi.fn<CollocationApi["rank"]>(async (_sentence, pair) => {
+      const found = pairs.find(
+        (p) => p.noun === pair.noun && p.verb === pair.verb,
+      );
+      return { suggestions: found?.suggestions ?? [], byMeaning: true };
+    }),
   };
 }
 
@@ -151,6 +158,41 @@ describe("App", () => {
     expect(
       within(card).getByRole("link", { name: "Tatoeba #1" }),
     ).toHaveAttribute("href", "https://tatoeba.org/en/sentences/show/1");
+  });
+
+  it("sorts the suggestions for the sentence the pair is in", async () => {
+    const api = fakeApi();
+    api.rank.mockResolvedValue({
+      suggestions: [...flagged.suggestions].reverse(),
+      byMeaning: true,
+    });
+    const user = renderApp(api);
+
+    await user.click(
+      await within(rail()).findByRole("button", { name: /泳ぎを学ぶ/ }),
+    );
+
+    const card = screen.getByRole("region", { name: "Suggestion" });
+    expect(
+      await within(card).findByText("Best fit for your sentence first."),
+    ).toBeVisible();
+    expect(
+      within(card)
+        .getAllByRole("button", { name: /^泳ぎを/ })
+        .map((b) => b.textContent),
+    ).toEqual(["泳ぎを習う", "泳ぎを覚える"]);
+    expect(api.rank).toHaveBeenCalledWith(
+      "泳ぎを学ぶのは難しい。",
+      expect.objectContaining({ noun: "泳ぎ", particle: "を", verb: "学ぶ" }),
+      expect.any(AbortSignal),
+    );
+    // Examples follow the new best suggestion.
+    await waitFor(() => {
+      expect(api.examples).toHaveBeenCalledWith(
+        { noun: "泳ぎ", particle: "を", verb: "習う" },
+        expect.objectContaining({ limit: 3 }),
+      );
+    });
   });
 
   it("explains the strongest suggestion only when asked", async () => {

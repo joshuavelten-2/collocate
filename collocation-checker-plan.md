@@ -53,7 +53,8 @@ app is the demo and test harness for the same editor pieces, not a separate prod
 - Grammar checking (tense, conjugation, keigo).
 - Choosing between two verbs that are both natural but mean different things (e.g.
   契約が終わる "the contract expires" vs 契約がまとまる "the deal is done"). Frequency
-  can't tell intent. Show both pairs and their examples, and don't flag either.
+  can't tell intent. Show both pairs and their examples, and don't flag either. (For a
+  *flagged* pair, the suggestions are ordered by what the sentence means: S3.)
 - Rich editors that draw their own text (Google Docs' canvas). Plain text boxes and
   ordinary `contenteditable` first.
 
@@ -202,6 +203,8 @@ POST /v1/check      { "text": "泳ぎを学ぶのは難しい" }
 
 GET  /v1/suggest?noun=泳ぎ&particle=を&verb=学ぶ&limit=10
 GET  /v1/examples?noun=泳ぎ&particle=を&verb=覚える&register=conv&limit=5
+POST /v1/rank       { "sentence": "先生は子どもたちに泳ぎを学ぶ。", "noun": "泳ぎ", "particle": "を", "verb": "学ぶ" }
+→ { "suggestions": [ {"particle":"を","verb":"教える",...}, {"particle":"を","verb":"覚える",...} ], "byMeaning": true }
 POST /v1/explain    { "noun": "泳ぎ", "particle": "を", "verb": "学ぶ",
                       "suggestion": { "particle": "を", "verb": "覚える" } }
 → { "text": "… as in [1] …", "examples": [ { "number": 1, "ofLearnersPair": false, "example": {...} } ] }
@@ -242,6 +245,7 @@ runnable.
 | 10 | Gateway + deploy | Public API behind Spring Cloud Gateway (CORS for the extension, per-IP rate limit, size cap); extension points at it; README with demo GIF |
 | 11 | Ship the extension | `contenteditable` support (Gmail-style editors), settings popup, Chrome Web Store listing |
 | S1 | ✅ Explain (LLM, grounded in examples) | Explanation cites only retrieved examples and writes no Japanese outside the evidence; checked by `GroundingCheck`, retried once ([ADR-0009](docs/adr/0009-explain-in-the-collocation-service.md)) |
+| S3 | ✅ Rank suggestions by meaning (LLM) | `/v1/rank` orders the corpus's suggestions for the learner's sentence; the LLM can only reorder ([ADR-0010](docs/adr/0010-rank-suggestions-by-meaning.md)) |
 | S2 | Observability | OpenTelemetry traces across gateway → collocation → parser |
 
 ## 7. Test set (from real learner errors)

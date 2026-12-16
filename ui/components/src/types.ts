@@ -2,6 +2,7 @@ import type {
   CheckedPair,
   Example,
   Explanation,
+  Ranking,
   Suggestion,
 } from "@collocate/shared";
 
@@ -33,3 +34,12 @@ export type ExplanationState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "loaded"; explanation: Explanation };
+
+/**
+ * A pair's suggestions being put in order for the learner's sentence. On failure the
+ * corpus's order stands, so there is no error to show.
+ */
+export type RankingState =
+  | { status: "sorting" }
+  | { status: "ranked"; ranking: Ranking }
+  | { status: "failed" };

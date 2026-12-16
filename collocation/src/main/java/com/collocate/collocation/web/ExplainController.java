@@ -24,9 +24,6 @@ import com.collocate.collocation.explain.Explanation;
 @RequestMapping("/v1")
 public class ExplainController {
 
-	/** Longest noun, particle or verb accepted; dictionary forms are short. */
-	static final int MAX_WORD_LENGTH = 32;
-
 	private final ExplainService service;
 
 	/**
@@ -61,23 +58,13 @@ public class ExplainController {
 		if (request.suggestion() == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "suggestion is required");
 		}
-		check("noun", request.noun());
-		check("particle", request.particle());
-		check("verb", request.verb());
-		check("suggestion.particle", request.suggestion().particle());
-		check("suggestion.verb", request.suggestion().verb());
+		Words.check("noun", request.noun());
+		Words.check("particle", request.particle());
+		Words.check("verb", request.verb());
+		Words.check("suggestion.particle", request.suggestion().particle());
+		Words.check("suggestion.verb", request.suggestion().verb());
 		return service.explain(new PairKey(request.noun(), request.particle(), request.verb()),
 				new PairKey(request.noun(), request.suggestion().particle(), request.suggestion().verb()));
-	}
-
-	private static void check(String name, String word) {
-		if (word == null || word.isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, name + " is required");
-		}
-		if (word.length() > MAX_WORD_LENGTH) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-					name + " is longer than " + MAX_WORD_LENGTH + " characters");
-		}
 	}
 
 	/**

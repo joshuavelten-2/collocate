@@ -17,9 +17,11 @@ export type {
   CardSuggestion,
   ExamplesState,
   ExplanationState,
+  RankingState,
 } from "./types";
 export { useExamples } from "./hooks/useExamples";
 export { useExplanation } from "./hooks/useExplanation";
+export { useRanking } from "./hooks/useRanking";
 export {
   DEBOUNCE_MS,
   useLiveCheck,

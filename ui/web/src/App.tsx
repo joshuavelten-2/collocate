@@ -6,12 +6,14 @@ import {
   useExamples,
   useExplanation,
   useLiveCheck,
+  useRanking,
   type CardSuggestion,
   type CheckStatus,
 } from "@collocate/components";
 import {
   pairId,
   pairText,
+  sentenceAround,
   type CheckedPair,
   type CollocationApi,
 } from "@collocate/shared";
@@ -110,6 +112,7 @@ export function App({
                   <OpenCard
                     api={api}
                     original={live.text.slice(pair.start, pair.end)}
+                    sentence={sentenceAround(live.text, pair.start, pair.end)}
                     pair={pair}
                     onApply={(suggestion) => {
                       live.apply(pair, suggestion);
@@ -165,24 +168,43 @@ function Status({ status }: { status: CheckStatus }) {
 }
 
 /**
- * A pair's card, open in the rail, with examples of its strongest suggestion and, on
- * request, an explanation of it.
+ * A pair's card, open in the rail. Its suggestions are sorted for the sentence first; then
+ * it shows examples of the best one and, on request, an explanation of it.
  */
 function OpenCard({
   api,
   original,
+  sentence,
   pair,
   onApply,
   onIgnore,
 }: {
   api: CollocationApi;
   original: string;
+  sentence: string;
   pair: CheckedPair;
   onApply: (suggestion: CardSuggestion) => void;
   onIgnore: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const best = pair.flagged ? pair.suggestions[0] : undefined;
+  const ranking = useRanking(
+    api,
+    pair.flagged && pair.suggestions.length > 1 ? sentence : undefined,
+    pair,
+  );
+  const suggestions =
+    ranking?.status === "ranked"
+      ? ranking.ranking.suggestions
+      : pair.suggestions;
+  const ordering =
+    ranking?.status === "sorting"
+      ? "sorting"
+      : ranking?.status === "ranked" && ranking.ranking.byMeaning
+        ? "byMeaning"
+        : "byCorpus";
+  // Wait for the order, so examples aren't loaded for a suggestion that then moves down.
+  const best =
+    pair.flagged && ordering !== "sorting" ? suggestions[0] : undefined;
   const examples = useExamples(
     api,
     best && { noun: pair.noun, particle: best.particle, verb: best.verb },
@@ -198,7 +220,8 @@ function OpenCard({
       <SuggestionCard
         original={original}
         pair={pair}
-        suggestions={pair.suggestions}
+        suggestions={suggestions}
+        ordering={ordering}
         examples={examples}
         explanation={explanation.state}
         onExplain={best && explanation.request}

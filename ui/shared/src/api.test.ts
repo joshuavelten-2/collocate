@@ -64,6 +64,26 @@ describe("HttpCollocationApi", () => {
     });
   });
 
+  it("posts the sentence and the pair to /v1/rank", async () => {
+    const ranking = { suggestions: [], byMeaning: false };
+    const fakeFetch = respond(200, ranking);
+
+    const result = await new HttpCollocationApi(BASE, fakeFetch).rank(
+      "先生は子どもたちに泳ぎを学ぶ。",
+      { noun: "泳ぎ", particle: "を", verb: "学ぶ" },
+    );
+
+    expect(result).toEqual(ranking);
+    const request = fakeFetch.mock.calls[0]![0] as Request;
+    expect(request.url).toBe(`${BASE}/v1/rank`);
+    expect(await request.json()).toEqual({
+      sentence: "先生は子どもたちに泳ぎを学ぶ。",
+      noun: "泳ぎ",
+      particle: "を",
+      verb: "学ぶ",
+    });
+  });
+
   it("asks /v1/examples for one pair", async () => {
     const fakeFetch = respond(200, { examples: [] });
 

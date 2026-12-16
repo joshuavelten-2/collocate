@@ -23,6 +23,12 @@ export type Explanation = components["schemas"]["Explanation"];
 /** An example sentence an explanation cites, by its number in the text, e.g. [2]. */
 export type NumberedExample = Explanation["examples"][number];
 
+/**
+ * A pair's suggestions in the order to show them: by how well each fits the learner's
+ * sentence (an LLM's order of the corpus's suggestions), or the corpus's own order.
+ */
+export type Ranking = components["schemas"]["Ranking"];
+
 /** A pair by its dictionary forms. */
 export type PairKey = Pick<CheckedPair, "noun" | "particle" | "verb">;
 
@@ -41,6 +47,7 @@ export interface CollocationApi {
     suggestion: Pick<Suggestion, "particle" | "verb">,
     signal?: AbortSignal,
   ): Promise<Explanation>;
+  rank(sentence: string, pair: PairKey, signal?: AbortSignal): Promise<Ranking>;
 }
 
 /** A failed request, with a message fit to show the learner. */
@@ -105,6 +112,20 @@ export class HttpCollocationApi implements CollocationApi {
           verb,
           suggestion: { particle: suggestion.particle, verb: suggestion.verb },
         },
+        signal,
+      }),
+    );
+  }
+
+  async rank(
+    sentence: string,
+    pair: PairKey,
+    signal?: AbortSignal,
+  ): Promise<Ranking> {
+    const { noun, particle, verb } = pair;
+    return send(() =>
+      this.client.POST("/v1/rank", {
+        body: { sentence, noun, particle, verb },
         signal,
       }),
     );

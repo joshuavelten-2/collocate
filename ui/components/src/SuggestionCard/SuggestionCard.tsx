@@ -22,6 +22,8 @@ import styles from "./SuggestionCard.module.css";
  * @param props.pair The pair's dictionary forms and verdict.
  * @param props.suggestions What natives write instead, strongest first.
  * @param props.examples Examples of the strongest suggestion, shown on "Why?".
+ * @param props.ordering How the suggestions are ordered: still being sorted for the
+ *   learner's sentence, sorted by meaning, or in the corpus's order (no note).
  * @param props.explanation An LLM's explanation of the strongest suggestion, from the
  *   corpus evidence; shown on "Why?".
  * @param props.onExplain Asks for the explanation; without it the card offers none.
@@ -34,6 +36,7 @@ export function SuggestionCard({
   pair,
   suggestions,
   examples,
+  ordering = "byCorpus",
   explanation,
   onExplain,
   defaultExpanded = false,
@@ -44,6 +47,7 @@ export function SuggestionCard({
   pair: CardPair;
   suggestions: readonly CardSuggestion[];
   examples?: ExamplesState;
+  ordering?: "sorting" | "byMeaning" | "byCorpus";
   explanation?: ExplanationState;
   onExplain?: () => void;
   defaultExpanded?: boolean;
@@ -106,6 +110,14 @@ export function SuggestionCard({
           </button>
         ))}
       </div>
+      {ordering === "sorting" && (
+        <p className={styles.note} role="status">
+          Sorting by what your sentence means…
+        </p>
+      )}
+      {ordering === "byMeaning" && suggestions.length > 1 && (
+        <p className={styles.note}>Best fit for your sentence first.</p>
+      )}
 
       {expanded && (
         <div id={detailsId} className={styles.details}>
