@@ -27,6 +27,11 @@
   padding: 0 2px;
 }
 
+.number {
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
 .source,
 .note {
   margin: 0;

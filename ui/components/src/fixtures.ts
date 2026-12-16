@@ -1,7 +1,12 @@
 // Sample data for stories and tests: the learner errors from the plan's test set.
 import type { Example } from "@collocate/shared";
 
-import type { CardPair, CardSuggestion, ExamplesState } from "./types";
+import type {
+  CardPair,
+  CardSuggestion,
+  ExamplesState,
+  ExplanationState,
+} from "./types";
 
 export const swimmingPair: CardPair = {
   noun: "泳ぎ",
@@ -37,6 +42,21 @@ export const swimmingExamples: Example[] = [
 export const loadedExamples: ExamplesState = {
   status: "loaded",
   examples: swimmingExamples,
+};
+
+export const loadedExplanation: ExplanationState = {
+  status: "loaded",
+  explanation: {
+    text:
+      "Natives pair 泳ぎ with 覚える: 泳ぎを覚える is in the corpus 812 times, while " +
+      "泳ぎを学ぶ is not in it at all. In [1] and [2] the speaker is picking up the " +
+      "skill of swimming, which is what the learner means.",
+    examples: swimmingExamples.map((example, index) => ({
+      number: index + 1,
+      ofLearnersPair: false,
+      example,
+    })),
+  },
 };
 
 export const wifePair: CardPair = {

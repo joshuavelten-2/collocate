@@ -4,6 +4,7 @@ import {
   IssueRow,
   SuggestionCard,
   useExamples,
+  useExplanation,
   useLiveCheck,
   type CardSuggestion,
   type CheckStatus,
@@ -163,7 +164,10 @@ function Status({ status }: { status: CheckStatus }) {
   );
 }
 
-/** A pair's card, open in the rail, with examples of its strongest suggestion. */
+/**
+ * A pair's card, open in the rail, with examples of its strongest suggestion and, on
+ * request, an explanation of it.
+ */
 function OpenCard({
   api,
   original,
@@ -183,6 +187,7 @@ function OpenCard({
     api,
     best && { noun: pair.noun, particle: best.particle, verb: best.verb },
   );
+  const explanation = useExplanation(api, best && pair, best);
 
   useEffect(() => {
     ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -195,6 +200,8 @@ function OpenCard({
         pair={pair}
         suggestions={pair.suggestions}
         examples={examples}
+        explanation={explanation.state}
+        onExplain={best && explanation.request}
         defaultExpanded
         onApply={onApply}
         onIgnore={onIgnore}

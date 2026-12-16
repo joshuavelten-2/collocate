@@ -5,6 +5,8 @@ export {
   type CheckedPair,
   type CollocationApi,
   type Example,
+  type Explanation,
+  type NumberedExample,
   type PairKey,
   type Register,
   type Suggestion,

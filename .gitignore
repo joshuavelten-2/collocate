@@ -3,3 +3,6 @@ coverage.xml
 
 # Downloaded source corpora (make pipeline)
 /data/
+
+# Local secrets: ANTHROPIC_API_KEY for /v1/explain. docker compose reads it.
+.env

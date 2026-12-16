@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import {
   loadedExamples,
+  loadedExplanation,
   swimmingPair,
   swimmingSuggestions,
   unjudgedPair,
@@ -31,6 +32,42 @@ export const Flagged: Story = {};
 
 /** "Why?" opened: counts behind the verdict, the learner's own pair last, and examples. */
 export const Expanded: Story = { args: { defaultExpanded: true } };
+
+/** "Why?" opened, with the offer of an LLM explanation of the strongest suggestion. */
+export const CanExplain: Story = {
+  args: { defaultExpanded: true, onExplain: () => {} },
+};
+
+/** The explanation is being written. */
+export const Explaining: Story = {
+  args: {
+    defaultExpanded: true,
+    onExplain: () => {},
+    explanation: { status: "loading" },
+  },
+};
+
+/** The explanation, citing the examples it is based on by number. */
+export const Explained: Story = {
+  args: {
+    defaultExpanded: true,
+    onExplain: () => {},
+    explanation: loadedExplanation,
+  },
+};
+
+/** Explaining failed, e.g. no draft passed the grounding check; it can be retried. */
+export const ExplainFailed: Story = {
+  args: {
+    defaultExpanded: true,
+    onExplain: () => {},
+    explanation: {
+      status: "error",
+      message:
+        "Couldn't write an explanation that sticks to the corpus evidence.",
+    },
+  },
+};
 
 /** A particle error: same verb, different particle (妻を会った → 妻に会った). */
 export const ParticleSwap: Story = {

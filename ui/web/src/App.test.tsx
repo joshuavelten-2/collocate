@@ -88,6 +88,15 @@ function fakeApi(pairs: CheckedPair[] = [flagged, seen, unjudged]) {
     examples: vi.fn<CollocationApi["examples"]>(async (pair) => [
       example(pair, 1),
     ]),
+    explain: vi.fn<CollocationApi["explain"]>(async (pair, suggestion) => {
+      const cited = { noun: pair.noun, ...suggestion };
+      return {
+        text: "Natives write 泳ぎを覚える, as in [1].",
+        examples: [
+          { number: 1, ofLearnersPair: false, example: example(cited, 9) },
+        ],
+      };
+    }),
   };
 }
 
@@ -142,6 +151,35 @@ describe("App", () => {
     expect(
       within(card).getByRole("link", { name: "Tatoeba #1" }),
     ).toHaveAttribute("href", "https://tatoeba.org/en/sentences/show/1");
+  });
+
+  it("explains the strongest suggestion only when asked", async () => {
+    const api = fakeApi();
+    const user = renderApp(api);
+    await user.click(
+      await within(rail()).findByRole("button", { name: /泳ぎを学ぶ/ }),
+    );
+    const card = screen.getByRole("region", { name: "Suggestion" });
+    expect(api.explain).not.toHaveBeenCalled();
+
+    await user.click(
+      within(card).getByRole("button", { name: "Explain this suggestion" }),
+    );
+
+    const explanation = await within(card).findByRole("region", {
+      name: "Explanation",
+    });
+    expect(explanation).toHaveTextContent(
+      "Natives write 泳ぎを覚える, as in [1].",
+    );
+    expect(
+      within(explanation).getByRole("link", { name: "Tatoeba #9" }),
+    ).toBeVisible();
+    expect(api.explain).toHaveBeenCalledWith(
+      expect.objectContaining({ noun: "泳ぎ", particle: "を", verb: "学ぶ" }),
+      expect.objectContaining({ particle: "を", verb: "覚える" }),
+      expect.any(AbortSignal),
+    );
   });
 
   it("puts a suggestion in place of the pair and checks again", async () => {

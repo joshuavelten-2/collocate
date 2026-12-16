@@ -12,8 +12,14 @@ export { IssueBadge } from "./IssueBadge/IssueBadge";
 export { IssueRow } from "./IssueRow/IssueRow";
 export { SuggestionCard } from "./SuggestionCard/SuggestionCard";
 export { SuggestionPopover } from "./SuggestionCard/SuggestionPopover";
-export type { CardPair, CardSuggestion, ExamplesState } from "./types";
+export type {
+  CardPair,
+  CardSuggestion,
+  ExamplesState,
+  ExplanationState,
+} from "./types";
 export { useExamples } from "./hooks/useExamples";
+export { useExplanation } from "./hooks/useExplanation";
 export {
   DEBOUNCE_MS,
   useLiveCheck,
