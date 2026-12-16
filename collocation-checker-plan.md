@@ -87,7 +87,7 @@ profile, or a cost/secret to isolate.
 | **Parser service** | Python, FastAPI + GiNZA | Parsing input text into pairs | GiNZA is Python-only, and dependency parsing is needed for long-distance pairs. Stateless and CPU-heavy, so it scales on its own. |
 | **Collocation service** | Spring Boot | `/check`, `/suggest`, `/examples`; the only reader of corpus data | The core domain logic: lookups, scoring, flagging, ranking. |
 | **Gateway** | Spring Cloud Gateway | The public entry point | CORS, per-IP rate limiting, request size cap, routing. Needed because the extension can't hold secrets. |
-| **Explain service** (stretch) | Spring Boot + Spring AI | LLM calls | Isolates the API key, cost and rate limits. |
+| ~~Explain service~~ | | | Built as the `explain` package of the collocation service instead ([ADR-0009](docs/adr/0009-explain-in-the-collocation-service.md)). |
 | **User service** (future) | Spring Boot + Postgres | Accounts, history, saved pairs | Not built until a feature needs it. |
 
 Deliberately *not* split: check/suggest/examples (same data, change together), and
@@ -202,7 +202,9 @@ POST /v1/check      { "text": "泳ぎを学ぶのは難しい" }
 
 GET  /v1/suggest?noun=泳ぎ&particle=を&verb=学ぶ&limit=10
 GET  /v1/examples?noun=泳ぎ&particle=を&verb=覚える&register=conv&limit=5
-POST /v1/explain    (stretch) { "a": {...pair}, "b": {...pair} }
+POST /v1/explain    { "noun": "泳ぎ", "particle": "を", "verb": "学ぶ",
+                      "suggestion": { "particle": "を", "verb": "覚える" } }
+→ { "text": "… as in [1] …", "examples": [ { "number": 1, "ofLearnersPair": false, "example": {...} } ] }
 ```
 `start`/`end` are **positions in the input, counted in UTF-16 code units**
 ([ADR-0003](docs/adr/0003-utf16-offsets.md)), the way JavaScript and Java count. Any client
@@ -239,7 +241,7 @@ runnable.
 | 9 | Apply | One click rewrites the text: particle swaps, then verb swaps conjugated by the parser service (学んだ → 覚えた) |
 | 10 | Gateway + deploy | Public API behind Spring Cloud Gateway (CORS for the extension, per-IP rate limit, size cap); extension points at it; README with demo GIF |
 | 11 | Ship the extension | `contenteditable` support (Gmail-style editors), settings popup, Chrome Web Store listing |
-| S1 | Explain service (LLM, grounded in examples) | Explanation quotes only retrieved examples |
+| S1 | ✅ Explain (LLM, grounded in examples) | Explanation cites only retrieved examples and writes no Japanese outside the evidence; checked by `GroundingCheck`, retried once ([ADR-0009](docs/adr/0009-explain-in-the-collocation-service.md)) |
 | S2 | Observability | OpenTelemetry traces across gateway → collocation → parser |
 
 ## 7. Test set (from real learner errors)

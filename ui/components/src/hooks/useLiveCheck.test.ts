@@ -25,6 +25,10 @@ function fakeApi(pairs: CheckedPair[] = [swimming]) {
   return {
     check: vi.fn<CollocationApi["check"]>(async () => pairs),
     examples: vi.fn<CollocationApi["examples"]>(async () => []),
+    explain: vi.fn<CollocationApi["explain"]>(async () => ({
+      text: "",
+      examples: [],
+    })),
   };
 }
 

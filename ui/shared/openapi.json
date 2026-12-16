@@ -6,6 +6,78 @@
     "version": "v1"
   },
   "paths": {
+    "/v1/explain": {
+      "post": {
+        "tags": [
+          "explain-controller"
+        ],
+        "summary": "Explain a suggestion",
+        "description": "An LLM explains why natives write the suggestion instead of the pair, using only the corpus counts and example sentences. Drafts that cite examples or write Japanese not in that evidence are rejected. Each pair and suggestion is explained once, then cached.",
+        "operationId": "explain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The explanation",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A word is missing or longer than 32 characters",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The suggestion is not a collocation the corpus knows",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "No draft passed the grounding check",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The model is unavailable or not configured",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/check": {
       "post": {
         "tags": [
@@ -204,17 +276,47 @@
   },
   "components": {
     "schemas": {
-      "CheckRequest": {
+      "ExplainRequest": {
         "type": "object",
         "properties": {
-          "text": {
+          "noun": {
             "type": "string",
-            "example": "泳ぎを学ぶのは難しい",
-            "maxLength": 5000
+            "example": "妻"
+          },
+          "particle": {
+            "type": "string",
+            "example": "を"
+          },
+          "verb": {
+            "type": "string",
+            "example": "会う"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/SuggestionRef"
           }
         },
         "required": [
-          "text"
+          "noun",
+          "particle",
+          "suggestion",
+          "verb"
+        ]
+      },
+      "SuggestionRef": {
+        "type": "object",
+        "properties": {
+          "particle": {
+            "type": "string",
+            "example": "に"
+          },
+          "verb": {
+            "type": "string",
+            "example": "会う"
+          }
+        },
+        "required": [
+          "particle",
+          "verb"
         ]
       },
       "ProblemDetail": {
@@ -243,6 +345,90 @@
             "additionalProperties": {}
           }
         }
+      },
+      "Example": {
+        "type": "object",
+        "properties": {
+          "sentence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "written",
+              "conv"
+            ]
+          },
+          "start": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "end": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "end",
+          "register",
+          "sentence",
+          "source",
+          "start"
+        ]
+      },
+      "Explanation": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NumberedExample"
+            }
+          }
+        },
+        "required": [
+          "examples",
+          "text"
+        ]
+      },
+      "NumberedExample": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ofLearnersPair": {
+            "type": "boolean"
+          },
+          "example": {
+            "$ref": "#/components/schemas/Example"
+          }
+        },
+        "required": [
+          "example",
+          "number",
+          "ofLearnersPair"
+        ]
+      },
+      "CheckRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "泳ぎを学ぶのは難しい",
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "text"
+        ]
       },
       "CheckResponse": {
         "type": "object",
@@ -352,39 +538,6 @@
         },
         "required": [
           "suggestions"
-        ]
-      },
-      "Example": {
-        "type": "object",
-        "properties": {
-          "sentence": {
-            "type": "string"
-          },
-          "source": {
-            "type": "string"
-          },
-          "register": {
-            "type": "string",
-            "enum": [
-              "written",
-              "conv"
-            ]
-          },
-          "start": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "end": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "required": [
-          "end",
-          "register",
-          "sentence",
-          "source",
-          "start"
         ]
       },
       "ExamplesResponse": {

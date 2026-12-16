@@ -1,4 +1,9 @@
-import type { CheckedPair, Example, Suggestion } from "@collocate/shared";
+import type {
+  CheckedPair,
+  Example,
+  Explanation,
+  Suggestion,
+} from "@collocate/shared";
 
 /** A collocation offered in place of a flagged pair, as a card shows it. */
 export type CardSuggestion = Pick<Suggestion, "particle" | "verb" | "freq"> & {
@@ -21,3 +26,10 @@ export type ExamplesState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "loaded"; examples: Example[] };
+
+/** An explanation of a suggestion, written on request since each one costs an LLM call. */
+export type ExplanationState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "loaded"; explanation: Explanation };

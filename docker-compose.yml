@@ -43,6 +43,8 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-collocate}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-collocate}
       COLLOCATE_PARSER_BASE_URL: http://parser:8000
+      # For /v1/explain, from .env (gitignored) or the shell; without it the endpoint answers 503.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "${COLLOCATION_PORT:-8080}:8080"
     depends_on:

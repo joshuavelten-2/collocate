@@ -14,6 +14,15 @@ export type Example = components["schemas"]["Example"];
 /** The corpus a count or an example comes from: written (Wikipedia) or conversational (Tatoeba). */
 export type Register = Example["register"];
 
+/**
+ * Why natives write a suggestion instead of the learner's pair: written by an LLM from the
+ * corpus counts and the example sentences it cites, which come with it.
+ */
+export type Explanation = components["schemas"]["Explanation"];
+
+/** An example sentence an explanation cites, by its number in the text, e.g. [2]. */
+export type NumberedExample = Explanation["examples"][number];
+
 /** A pair by its dictionary forms. */
 export type PairKey = Pick<CheckedPair, "noun" | "particle" | "verb">;
 
@@ -27,6 +36,11 @@ export interface CollocationApi {
     pair: PairKey,
     options?: { register?: Register; limit?: number; signal?: AbortSignal },
   ): Promise<Example[]>;
+  explain(
+    pair: PairKey,
+    suggestion: Pick<Suggestion, "particle" | "verb">,
+    signal?: AbortSignal,
+  ): Promise<Explanation>;
 }
 
 /** A failed request, with a message fit to show the learner. */
@@ -75,6 +89,25 @@ export class HttpCollocationApi implements CollocationApi {
       }),
     );
     return result.examples;
+  }
+
+  async explain(
+    pair: PairKey,
+    suggestion: Pick<Suggestion, "particle" | "verb">,
+    signal?: AbortSignal,
+  ): Promise<Explanation> {
+    const { noun, particle, verb } = pair;
+    return send(() =>
+      this.client.POST("/v1/explain", {
+        body: {
+          noun,
+          particle,
+          verb,
+          suggestion: { particle: suggestion.particle, verb: suggestion.verb },
+        },
+        signal,
+      }),
+    );
   }
 }
 

@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  "/v1/explain": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Explain a suggestion
+     * @description An LLM explains why natives write the suggestion instead of the pair, using only the corpus counts and example sentences. Drafts that cite examples or write Japanese not in that evidence are rejected. Each pair and suggestion is explained once, then cached.
+     */
+    post: operations["explain"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/check": {
     parameters: {
       query?: never;
@@ -68,9 +88,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    CheckRequest: {
-      /** @example 泳ぎを学ぶのは難しい */
-      text: string;
+    ExplainRequest: {
+      /** @example 妻 */
+      noun: string;
+      /** @example を */
+      particle: string;
+      /** @example 会う */
+      verb: string;
+      suggestion: components["schemas"]["SuggestionRef"];
+    };
+    SuggestionRef: {
+      /** @example に */
+      particle: string;
+      /** @example 会う */
+      verb: string;
     };
     ProblemDetail: {
       /** Format: uri */
@@ -84,6 +115,30 @@ export interface components {
       properties?: {
         [key: string]: unknown;
       };
+    };
+    Example: {
+      sentence: string;
+      source: string;
+      /** @enum {string} */
+      register: "written" | "conv";
+      /** Format: int32 */
+      start: number;
+      /** Format: int32 */
+      end: number;
+    };
+    Explanation: {
+      text: string;
+      examples: components["schemas"]["NumberedExample"][];
+    };
+    NumberedExample: {
+      /** Format: int32 */
+      number: number;
+      ofLearnersPair: boolean;
+      example: components["schemas"]["Example"];
+    };
+    CheckRequest: {
+      /** @example 泳ぎを学ぶのは難しい */
+      text: string;
     };
     CheckResponse: {
       pairs: components["schemas"]["CheckedPair"][];
@@ -115,16 +170,6 @@ export interface components {
     SuggestResponse: {
       suggestions: components["schemas"]["Suggestion"][];
     };
-    Example: {
-      sentence: string;
-      source: string;
-      /** @enum {string} */
-      register: "written" | "conv";
-      /** Format: int32 */
-      start: number;
-      /** Format: int32 */
-      end: number;
-    };
     ExamplesResponse: {
       examples: components["schemas"]["Example"][];
     };
@@ -137,6 +182,66 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  explain: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExplainRequest"];
+      };
+    };
+    responses: {
+      /** @description The explanation */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["Explanation"];
+        };
+      };
+      /** @description A word is missing or longer than 32 characters */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProblemDetail"];
+        };
+      };
+      /** @description The suggestion is not a collocation the corpus knows */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProblemDetail"];
+        };
+      };
+      /** @description No draft passed the grounding check */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProblemDetail"];
+        };
+      };
+      /** @description The model is unavailable or not configured */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProblemDetail"];
+        };
+      };
+    };
+  };
   check: {
     parameters: {
       query?: never;

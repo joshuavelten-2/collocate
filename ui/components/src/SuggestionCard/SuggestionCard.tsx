@@ -4,7 +4,12 @@ import { useId, useState } from "react";
 import base from "../base.module.css";
 import { ExampleList } from "../ExampleList/ExampleList";
 import { FrequencyBars } from "../FrequencyBars/FrequencyBars";
-import type { CardPair, CardSuggestion, ExamplesState } from "../types";
+import type {
+  CardPair,
+  CardSuggestion,
+  ExamplesState,
+  ExplanationState,
+} from "../types";
 import styles from "./SuggestionCard.module.css";
 
 /**
@@ -17,6 +22,9 @@ import styles from "./SuggestionCard.module.css";
  * @param props.pair The pair's dictionary forms and verdict.
  * @param props.suggestions What natives write instead, strongest first.
  * @param props.examples Examples of the strongest suggestion, shown on "Why?".
+ * @param props.explanation An LLM's explanation of the strongest suggestion, from the
+ *   corpus evidence; shown on "Why?".
+ * @param props.onExplain Asks for the explanation; without it the card offers none.
  * @param props.defaultExpanded Show the counts and examples from the start.
  * @param props.onApply Puts a suggestion in place of the pair.
  * @param props.onIgnore Hides this pair's card and underline.
@@ -26,6 +34,8 @@ export function SuggestionCard({
   pair,
   suggestions,
   examples,
+  explanation,
+  onExplain,
   defaultExpanded = false,
   onApply,
   onIgnore,
@@ -34,6 +44,8 @@ export function SuggestionCard({
   pair: CardPair;
   suggestions: readonly CardSuggestion[];
   examples?: ExamplesState;
+  explanation?: ExplanationState;
+  onExplain?: () => void;
   defaultExpanded?: boolean;
   onApply?: (suggestion: CardSuggestion) => void;
   onIgnore?: () => void;
@@ -117,6 +129,12 @@ export function SuggestionCard({
               },
             ]}
           />
+          {onExplain && (
+            <ExplanationPanel
+              state={explanation ?? { status: "idle" }}
+              onExplain={onExplain}
+            />
+          )}
           {examples && (
             <div className={styles.examples}>
               <p className={`${base.eyebrow} ${styles.eyebrowMuted}`}>
@@ -147,6 +165,80 @@ export function SuggestionCard({
       </div>
     </section>
   );
+}
+
+/**
+ * The explanation part of the card: a button to ask for it, then the explanation with
+ * the example sentences it cites.
+ */
+function ExplanationPanel({
+  state,
+  onExplain,
+}: {
+  state: ExplanationState;
+  onExplain: () => void;
+}) {
+  const label = (
+    <p className={`${base.eyebrow} ${styles.eyebrowMuted}`}>Explanation</p>
+  );
+  switch (state.status) {
+    case "idle":
+      return (
+        <div>
+          <button type="button" className={base.textButton} onClick={onExplain}>
+            Explain this suggestion
+          </button>
+        </div>
+      );
+    case "loading":
+      return (
+        <div className={styles.explanation}>
+          {label}
+          <p className={styles.note} role="status">
+            Writing an explanation from the corpus examples…
+          </p>
+        </div>
+      );
+    case "error":
+      return (
+        <div className={styles.explanation}>
+          {label}
+          <p className={styles.error} role="alert">
+            {state.message}
+          </p>
+          <div>
+            <button
+              type="button"
+              className={base.textButton}
+              onClick={onExplain}
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      );
+    case "loaded": {
+      const { text, examples } = state.explanation;
+      return (
+        <section className={styles.explanation} aria-label="Explanation">
+          {label}
+          <p className={styles.explanationText}>{text}</p>
+          {examples.length > 0 && (
+            <ExampleList
+              state={{
+                status: "loaded",
+                examples: examples.map((cited) => cited.example),
+              }}
+              numbers={examples.map((cited) => cited.number)}
+            />
+          )}
+          <p className={styles.note}>
+            Written by AI from the corpus counts and the sentences cited.
+          </p>
+        </section>
+      );
+    }
+  }
 }
 
 function timesSeen(freq: number): string {

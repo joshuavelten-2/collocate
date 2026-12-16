@@ -1,4 +1,4 @@
-.PHONY: up down psql pipeline smoke api-spec api-spec-json theme storybook lint test test-nlp test-collocation test-ui
+.PHONY: up down psql pipeline smoke explain-smoke explain-eval api-spec api-spec-json theme storybook lint test test-nlp test-collocation test-ui
 
 # Host port for Postgres; override if 5432 is taken, e.g. `make up POSTGRES_PORT=5433`.
 POSTGRES_PORT ?= 5432
@@ -29,6 +29,14 @@ smoke: ## Check a sentence through the running stack (needs `make up`)
 	curl -fsS http://localhost:$(COLLOCATION_PORT)/v1/check -H 'Content-Type: application/json' \
 		-d '{"text":"泳ぎを学ぶのは難しい"}'
 	@echo
+
+explain-smoke: ## Explain one suggestion through the running stack (needs `make up` and ANTHROPIC_API_KEY in .env)
+	curl -fsS http://localhost:$(COLLOCATION_PORT)/v1/explain -H 'Content-Type: application/json' \
+		-d '{"noun":"泳ぎ","particle":"を","verb":"学ぶ","suggestion":{"particle":"を","verb":"覚える"}}'
+	@echo
+
+explain-eval: ## Explain the plan's flagged test sentences through the running stack and count grounded answers (real Claude calls)
+	python3 -I scripts/explain_eval.py http://localhost:$(COLLOCATION_PORT)
 
 API_SPEC := ui/shared/openapi.json
 

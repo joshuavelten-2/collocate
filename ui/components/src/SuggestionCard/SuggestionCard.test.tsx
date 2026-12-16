@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   loadedExamples,
+  loadedExplanation,
   swimmingPair,
   swimmingSuggestions,
   unjudgedPair,
@@ -56,6 +57,58 @@ describe("SuggestionCard", () => {
     expect(screen.getByText("泳ぎを学ぶ")).toBeVisible();
     expect(screen.getByText(/isn't in the corpus/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Tatoeba #148845" })).toBeVisible();
+  });
+
+  it("asks for an explanation from the details", async () => {
+    const onExplain = vi.fn();
+    const { user } = renderCard({ defaultExpanded: true, onExplain });
+
+    await user.click(
+      screen.getByRole("button", { name: "Explain this suggestion" }),
+    );
+
+    expect(onExplain).toHaveBeenCalled();
+  });
+
+  it("offers no explanation without onExplain", () => {
+    renderCard({ defaultExpanded: true });
+
+    expect(
+      screen.queryByRole("button", { name: "Explain this suggestion" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the explanation with the examples it cites, numbered", () => {
+    renderCard({
+      defaultExpanded: true,
+      onExplain: vi.fn(),
+      explanation: loadedExplanation,
+    });
+
+    const explanation = screen.getByRole("region", { name: "Explanation" });
+    expect(explanation).toHaveTextContent("In [1] and [2]");
+    expect(explanation).toHaveTextContent(
+      "[1] 若いときに泳ぎを覚えておくべきだったのに。",
+    );
+    expect(explanation).toHaveTextContent("Written by AI");
+  });
+
+  it("offers to try again when explaining fails", async () => {
+    const onExplain = vi.fn();
+    const { user } = renderCard({
+      defaultExpanded: true,
+      onExplain,
+      explanation: {
+        status: "error",
+        message: "Explanations are unavailable.",
+      },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Explanations are unavailable.",
+    );
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onExplain).toHaveBeenCalled();
   });
 
   it("ignores the pair", async () => {

@@ -40,6 +40,30 @@ describe("HttpCollocationApi", () => {
     expect(await request.json()).toEqual({ text: "泳ぎを学ぶ" });
   });
 
+  it("posts the pair and the suggestion to /v1/explain", async () => {
+    const explanation = {
+      text: "Natives write 泳ぎを覚える [1].",
+      examples: [],
+    };
+    const fakeFetch = respond(200, explanation);
+
+    const result = await new HttpCollocationApi(BASE, fakeFetch).explain(
+      { noun: "泳ぎ", particle: "を", verb: "学ぶ" },
+      { particle: "を", verb: "覚える" },
+    );
+
+    expect(result).toEqual(explanation);
+    const request = fakeFetch.mock.calls[0]![0] as Request;
+    expect(request.method).toBe("POST");
+    expect(request.url).toBe(`${BASE}/v1/explain`);
+    expect(await request.json()).toEqual({
+      noun: "泳ぎ",
+      particle: "を",
+      verb: "学ぶ",
+      suggestion: { particle: "を", verb: "覚える" },
+    });
+  });
+
   it("asks /v1/examples for one pair", async () => {
     const fakeFetch = respond(200, { examples: [] });
 
