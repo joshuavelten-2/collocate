@@ -22,6 +22,9 @@ final class ExplanationPrompt {
 			numbered example sentences. Do not add meanings, grammar rules or usage notes \
 			that the evidence does not show. If the evidence is thin, say so plainly \
 			instead of filling the gap.
+			- Do not guess what the learner meant, and do not claim the suggestion means \
+			what they wanted: the corpus shows only what natives write, not the \
+			learner's intent.
 			- You may name the pattern the examples show, for example which particle \
 			marks the person someone meets, when the examples make it visible.
 			- Cite example sentences by number in square brackets, like [2]. Do not copy \
