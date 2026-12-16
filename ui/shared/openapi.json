@@ -6,6 +6,48 @@
     "version": "v1"
   },
   "paths": {
+    "/v1/rank": {
+      "post": {
+        "tags": [
+          "rank-controller"
+        ],
+        "summary": "Rank a pair's suggestions by meaning",
+        "description": "The same suggestions /v1/check gives, ordered by an LLM by how well each keeps what the sentence says, then by logDice. The LLM can only reorder them; if its answer isn't an order of exactly these suggestions, or it is unavailable, they come back in the corpus's order with byMeaning: false. Cached per sentence and pair.",
+        "operationId": "rank",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The suggestions in order",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ranking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sentence or word missing or too long",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/explain": {
       "post": {
         "tags": [
@@ -276,6 +318,104 @@
   },
   "components": {
     "schemas": {
+      "RankRequest": {
+        "type": "object",
+        "properties": {
+          "sentence": {
+            "type": "string",
+            "example": "泳ぎを学ぶのは難しい。",
+            "maxLength": 200
+          },
+          "noun": {
+            "type": "string",
+            "example": "泳ぎ"
+          },
+          "particle": {
+            "type": "string",
+            "example": "を"
+          },
+          "verb": {
+            "type": "string",
+            "example": "学ぶ"
+          }
+        },
+        "required": [
+          "noun",
+          "particle",
+          "sentence",
+          "verb"
+        ]
+      },
+      "ProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
+      "Ranking": {
+        "type": "object",
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            }
+          },
+          "byMeaning": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "byMeaning",
+          "suggestions"
+        ]
+      },
+      "Suggestion": {
+        "type": "object",
+        "properties": {
+          "particle": {
+            "type": "string"
+          },
+          "verb": {
+            "type": "string"
+          },
+          "freq": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "logdice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "freq",
+          "logdice",
+          "particle",
+          "verb"
+        ]
+      },
       "ExplainRequest": {
         "type": "object",
         "properties": {
@@ -318,33 +458,6 @@
           "particle",
           "verb"
         ]
-      },
-      "ProblemDetail": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "format": "uri"
-          },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {}
-          }
-        }
       },
       "Example": {
         "type": "object",
@@ -498,31 +611,6 @@
           "particle",
           "start",
           "suggestions",
-          "verb"
-        ]
-      },
-      "Suggestion": {
-        "type": "object",
-        "properties": {
-          "particle": {
-            "type": "string"
-          },
-          "verb": {
-            "type": "string"
-          },
-          "freq": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "logdice": {
-            "type": "number",
-            "format": "double"
-          }
-        },
-        "required": [
-          "freq",
-          "logdice",
-          "particle",
           "verb"
         ]
       },

@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  "/v1/rank": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rank a pair's suggestions by meaning
+     * @description The same suggestions /v1/check gives, ordered by an LLM by how well each keeps what the sentence says, then by logDice. The LLM can only reorder them; if its answer isn't an order of exactly these suggestions, or it is unavailable, they come back in the corpus's order with byMeaning: false. Cached per sentence and pair.
+     */
+    post: operations["rank"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/explain": {
     parameters: {
       query?: never;
@@ -88,19 +108,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    ExplainRequest: {
-      /** @example 妻 */
+    RankRequest: {
+      /** @example 泳ぎを学ぶのは難しい。 */
+      sentence: string;
+      /** @example 泳ぎ */
       noun: string;
       /** @example を */
       particle: string;
-      /** @example 会う */
-      verb: string;
-      suggestion: components["schemas"]["SuggestionRef"];
-    };
-    SuggestionRef: {
-      /** @example に */
-      particle: string;
-      /** @example 会う */
+      /** @example 学ぶ */
       verb: string;
     };
     ProblemDetail: {
@@ -115,6 +130,33 @@ export interface components {
       properties?: {
         [key: string]: unknown;
       };
+    };
+    Ranking: {
+      suggestions: components["schemas"]["Suggestion"][];
+      byMeaning: boolean;
+    };
+    Suggestion: {
+      particle: string;
+      verb: string;
+      /** Format: int32 */
+      freq: number;
+      /** Format: double */
+      logdice: number;
+    };
+    ExplainRequest: {
+      /** @example 妻 */
+      noun: string;
+      /** @example を */
+      particle: string;
+      /** @example 会う */
+      verb: string;
+      suggestion: components["schemas"]["SuggestionRef"];
+    };
+    SuggestionRef: {
+      /** @example に */
+      particle: string;
+      /** @example 会う */
+      verb: string;
     };
     Example: {
       sentence: string;
@@ -159,14 +201,6 @@ export interface components {
       enoughData: boolean;
       suggestions: components["schemas"]["Suggestion"][];
     };
-    Suggestion: {
-      particle: string;
-      verb: string;
-      /** Format: int32 */
-      freq: number;
-      /** Format: double */
-      logdice: number;
-    };
     SuggestResponse: {
       suggestions: components["schemas"]["Suggestion"][];
     };
@@ -182,6 +216,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  rank: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RankRequest"];
+      };
+    };
+    responses: {
+      /** @description The suggestions in order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["Ranking"];
+        };
+      };
+      /** @description Sentence or word missing or too long */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProblemDetail"];
+        };
+      };
+    };
+  };
   explain: {
     parameters: {
       query?: never;

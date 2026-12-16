@@ -1,4 +1,6 @@
-package com.collocate.collocation.explain;
+package com.collocate.collocation.llm;
+
+import java.util.Locale;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.errors.AnthropicException;
@@ -10,55 +12,54 @@ import com.anthropic.models.beta.messages.StructuredMessage;
 import com.anthropic.models.beta.messages.StructuredMessageCreateParams;
 
 /**
- * Drafts explanations with Claude, as structured output in the shape of
- * {@link ModelAnswer}. If a safety classifier declines, the API retries on a fallback
- * model by itself (server-side fallbacks).
+ * Answers with Claude, as structured output. If a safety classifier declines, the API
+ * retries on a fallback model by itself (server-side fallbacks).
  */
-public class ClaudeExplanationModel implements ExplanationModel {
+public class ClaudeLanguageModel implements LanguageModel {
 
 	private final AnthropicClient client;
 
-	private final ExplainProperties properties;
+	private final LanguageModelProperties properties;
 
 	/**
 	 * @param client     An API client with the key set.
-	 * @param properties Model, effort and token limit.
+	 * @param properties Model and token limit.
 	 */
-	public ClaudeExplanationModel(AnthropicClient client, ExplainProperties properties) {
+	public ClaudeLanguageModel(AnthropicClient client, LanguageModelProperties properties) {
 		this.client = client;
 		this.properties = properties;
 	}
 
 	@Override
-	public ModelAnswer write(String instructions, String request) {
-		StructuredMessageCreateParams<ModelAnswer> params = MessageCreateParams.builder()
+	public <T> T answer(Prompt prompt, Class<T> shape) {
+		StructuredMessageCreateParams<T> params = MessageCreateParams.builder()
 			.model(properties.model())
 			.maxTokens(properties.maxTokens())
 			.addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
 			.fallbacksDefault()
-			.system(instructions)
-			.addUserMessage(request)
-			.outputConfig(ModelAnswer.class, BetaOutputConfig.Effort.of(properties.effort()))
+			.system(prompt.instructions())
+			.addUserMessage(prompt.request())
+			.outputConfig(shape, BetaOutputConfig.Effort.of(prompt.effort().name().toLowerCase(Locale.ROOT)))
 			.build();
-		StructuredMessage<ModelAnswer> message;
+		StructuredMessage<T> message;
 		try {
 			message = client.beta().messages().create(params);
 		}
 		catch (AnthropicException e) {
-			throw new ExplainUnavailableException("Claude API call failed", e);
+			throw new LanguageModelUnavailableException("Claude API call failed", e);
 		}
 		if (message.stopReason().filter(BetaStopReason.REFUSAL::equals).isPresent()) {
-			throw new ExplainUnavailableException("Claude declined to explain", null);
+			throw new LanguageModelUnavailableException("Claude declined to answer", null);
 		}
 		if (message.stopReason().filter(BetaStopReason.MAX_TOKENS::equals).isPresent()) {
-			throw new ExplainUnavailableException("Claude ran out of tokens", null);
+			throw new LanguageModelUnavailableException("Claude ran out of tokens", null);
 		}
 		return message.content()
 			.stream()
 			.flatMap(block -> block.text().stream())
 			.map(text -> text.text())
 			.findFirst()
-			.orElseThrow(() -> new ExplainUnavailableException("Claude returned no answer", null));
+			.orElseThrow(() -> new LanguageModelUnavailableException("Claude returned no answer", null));
 	}
 
 }

@@ -7,9 +7,9 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import com.collocate.collocation.explain.ExplainUnavailableException;
 import com.collocate.collocation.explain.NotExplainableException;
 import com.collocate.collocation.explain.UngroundedExplanationException;
+import com.collocate.collocation.llm.LanguageModelUnavailableException;
 
 /**
  * Turns explain failures into problem details the UI can show.
@@ -32,8 +32,8 @@ class ExplainErrorHandler {
 	 * @param e The model failure.
 	 * @return A 503 problem detail.
 	 */
-	@ExceptionHandler(ExplainUnavailableException.class)
-	ProblemDetail unavailable(ExplainUnavailableException e) {
+	@ExceptionHandler(LanguageModelUnavailableException.class)
+	ProblemDetail unavailable(LanguageModelUnavailableException e) {
 		log.warn("Explanation unavailable", e);
 		return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
 				"Explanations are unavailable right now; try again shortly.");

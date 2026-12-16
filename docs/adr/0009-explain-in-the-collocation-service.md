@@ -27,7 +27,7 @@ service's data, and the web app and the extension then keep one API and one gene
   gateway's per-IP rate limit (milestone 10) caps cost.
 - **A separate explain service (the plan's first choice)**: isolates the key and its
   failures, at the cost of a second service, an HTTP hop for the evidence, and a second
-  spec. The `ExplanationModel` interface is the seam if this is ever needed.
+  spec. The `LanguageModel` interface is the seam if this is ever needed.
 - **The extension calls the LLM itself with the user's key**: no server cost, but every
   user needs an API key, and the prompt and grounding check would be duplicated in
   TypeScript. Rejected: the product is for learners, not developers.
@@ -37,7 +37,7 @@ service's data, and the web app and the extension then keep one API and one gene
 - One hosted API key (the owner's) pays for every explanation; caching and the rate limit
   keep that small. With no `ANTHROPIC_API_KEY` the endpoint answers 503 and the rest of the
   service works, so tests and CI need no key.
-- The provider sits behind `ExplanationModel`; switching model is a property
-  (`collocate.explain.model`), switching provider is one new class.
+- The provider sits behind `LanguageModel` (shared with ranking, ADR-0010); switching
+  model is a property (`collocate.llm.model`), switching provider is one new class.
 - The cache is in memory and keyed on the pairs only: after loading a new corpus build,
   restart the service (or call `clearCache`).

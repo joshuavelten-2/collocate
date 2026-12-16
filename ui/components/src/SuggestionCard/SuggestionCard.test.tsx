@@ -59,6 +59,18 @@ describe("SuggestionCard", () => {
     expect(screen.getByRole("link", { name: "Tatoeba #148845" })).toBeVisible();
   });
 
+  it("says when the suggestions are sorted for the sentence", () => {
+    renderCard({ ordering: "byMeaning" });
+
+    expect(screen.getByText("Best fit for your sentence first.")).toBeVisible();
+  });
+
+  it("says nothing about order in the corpus's order", () => {
+    renderCard();
+
+    expect(screen.queryByText(/your sentence/)).not.toBeInTheDocument();
+  });
+
   it("asks for an explanation from the details", async () => {
     const onExplain = vi.fn();
     const { user } = renderCard({ defaultExpanded: true, onExplain });

@@ -29,6 +29,10 @@ function fakeApi(pairs: CheckedPair[] = [swimming]) {
       text: "",
       examples: [],
     })),
+    rank: vi.fn<CollocationApi["rank"]>(async () => ({
+      suggestions: [],
+      byMeaning: false,
+    })),
   };
 }
 

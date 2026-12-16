@@ -33,6 +33,12 @@ export const Flagged: Story = {};
 /** "Why?" opened: counts behind the verdict, the learner's own pair last, and examples. */
 export const Expanded: Story = { args: { defaultExpanded: true } };
 
+/** The suggestions are being sorted for the learner's sentence. */
+export const Sorting: Story = { args: { ordering: "sorting" } };
+
+/** Sorted by an LLM for the learner's sentence. */
+export const SortedByMeaning: Story = { args: { ordering: "byMeaning" } };
+
 /** "Why?" opened, with the offer of an LLM explanation of the strongest suggestion. */
 export const CanExplain: Story = {
   args: { defaultExpanded: true, onExplain: () => {} },

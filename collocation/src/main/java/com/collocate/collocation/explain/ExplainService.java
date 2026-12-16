@@ -1,11 +1,8 @@
 package com.collocate.collocation.explain;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -16,6 +13,8 @@ import com.collocate.collocation.corpus.CorpusRepository;
 import com.collocate.collocation.corpus.Example;
 import com.collocate.collocation.corpus.PairKey;
 import com.collocate.collocation.corpus.PairStats;
+import com.collocate.collocation.llm.BoundedCache;
+import com.collocate.collocation.llm.LanguageModel;
 import com.collocate.collocation.scoring.ScoringProperties;
 
 /**
@@ -31,15 +30,15 @@ public class ExplainService {
 
 	private final CorpusRepository corpus;
 
-	private final ExplanationModel model;
+	private final LanguageModel model;
 
 	private final ExplainProperties properties;
 
 	private final ScoringProperties scoring;
 
-	// Held until restart. A new corpus build changes the evidence, so it needs a restart
-	// (or, once builds carry ids, a key that includes the build).
-	private final Map<List<PairKey>, Explanation> cache;
+	// A new corpus build changes the evidence, so it needs a restart (or, once builds
+	// carry ids, a key that includes the build).
+	private final BoundedCache<List<PairKey>, Explanation> cache;
 
 	/**
 	 * @param corpus     Reads the live corpus build.
@@ -47,18 +46,13 @@ public class ExplainService {
 	 * @param properties Examples per pair, attempts, cache size.
 	 * @param scoring    For how often a collocation must be seen to be suggested.
 	 */
-	public ExplainService(CorpusRepository corpus, ExplanationModel model, ExplainProperties properties,
+	public ExplainService(CorpusRepository corpus, LanguageModel model, ExplainProperties properties,
 			ScoringProperties scoring) {
 		this.corpus = corpus;
 		this.model = model;
 		this.properties = properties;
 		this.scoring = scoring;
-		this.cache = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
-			@Override
-			protected boolean removeEldestEntry(Map.Entry<List<PairKey>, Explanation> eldest) {
-				return size() > properties.cacheSize();
-			}
-		});
+		this.cache = new BoundedCache<>(properties.cacheSize());
 	}
 
 	/**
@@ -69,7 +63,8 @@ public class ExplainService {
 	 * @return The explanation, with the examples it cites.
 	 * @throws NotExplainableException        If the suggestion isn't a collocation the corpus
 	 *                                        would suggest for this pair.
-	 * @throws ExplainUnavailableException    If the model can't be reached.
+	 * @throws com.collocate.collocation.llm.LanguageModelUnavailableException If the model
+	 *                                        can't be reached.
 	 * @throws UngroundedExplanationException If every draft failed the grounding check.
 	 */
 	public Explanation explain(PairKey learners, PairKey suggestion) {
@@ -119,8 +114,8 @@ public class ExplainService {
 	private Explanation write(Evidence evidence) {
 		List<String> problems = List.of();
 		for (int attempt = 1; attempt <= properties.maxAttempts(); attempt++) {
-			ModelAnswer answer = model.write(ExplanationPrompt.INSTRUCTIONS,
-					ExplanationPrompt.request(evidence, problems));
+			ModelAnswer answer = model.answer(new LanguageModel.Prompt(ExplanationPrompt.INSTRUCTIONS,
+					ExplanationPrompt.request(evidence, problems), LanguageModel.Effort.MEDIUM), ModelAnswer.class);
 			problems = GroundingCheck.problems(answer, evidence);
 			if (problems.isEmpty()) {
 				return new Explanation(answer.explanation().strip(), cited(answer, evidence));
